@@ -1,0 +1,29 @@
+client_sections_order:
+- user_summary
+default_next_action: null
+profile_name: simple_user_profile
+section_configs:
+    user_summary:
+        data_providers:
+            main:
+                data_source:
+                    path: self.payload.data.user
+                    source: response
+                resolver:
+                    resolver_name: response_resolver
+                schema_config:
+                    data_mapping:
+                        email: email
+                        id: id
+                        name: name
+                        theme: preferences.theme
+                        title: title
+                    expects: dict
+                    schema_name: UserProfileSchema
+        section_name: user_summary
+        view:
+            field_mapping:
+                summary: main
+                title: main.title
+            view_type: user_summary_view
+version: '3.0'

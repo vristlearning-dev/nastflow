@@ -1,0 +1,37 @@
+description = """
+Establish baseline historical context for the integration branch feat/doc_crud.
+This command provides ordering, version clusters, and feature evolution insight.
+
+Usage: /git:cherrypick-baseline limit=50
+"""
+
+prompt = """
+@{.gemini/commands/git/git-common-config.yaml}
+
+You are establishing BASELINE CONTEXT for a cherry-pick workflow.
+
+Source branch:
+- Use `git_context.source_integration_branch` from the configuration.
+
+**Step 1: Fetch History**
+   - Execute: `run_shell_command("git log {{git_context.source_integration_branch}} --oneline --decorate -{{limit}}")`
+   - *Note*: If {{limit}} is not provided, use `workflow_defaults.scan_limit` from the config.
+
+Your task:
+- Identify chronological ordering
+- Note version tags or feature clusters
+- Understand how the branch evolved
+
+REQUIRED OUTPUT STRUCTURE:
+
+1. Execution Log
+   - Log the analysis of the git log.
+   - explicitly state: "STEP: Establishing Baseline"
+   - explicitly state: "INSIGHT: [Key observation about branch structure/history]"
+   - explicitly state: "NEXT: Per-branch discovery"
+
+2. Baseline Summary
+3. Notable Commit Groups
+
+Do NOT analyze other branches.
+"""

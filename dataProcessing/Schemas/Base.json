@@ -1,0 +1,41 @@
+{
+  "$id": "https://example.com/schemas/step.base.json",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Optimized Base DataFrame Operation Step for LLMs",
+  "description": "Shared fundamental structure for any pandas-DataFrame operation step, with enhanced guidance for Language Model Agents. This schema defines the common fields for all operations. For detailed parameter definitions, LLM agents should look at specific operation family schemas (e.g., DataAggregateSchema) that extend this base.",
+  "type": "object",
+
+  "required": ["operation_family", "method", "parameters"],
+
+  "properties": {
+    "operation_family": {
+      "type": "string",
+      "description": "High-level grouping of the pandas operation. LLM agent: This specifies the broad category of the task (e.g., 'DataTransform' for operations like fillna or dropna; 'DataAggregate' for groupby or rolling; 'DataAccess' for filtering or selecting data). Use this to determine the appropriate set of methods and parameters.",
+      "enum": ["DataAccess", "DataTransform", "DataReshape", "DataAggregate", "DataQuality", "DataIO"]
+    },
+    "method": {
+      "type": "string",
+      "description": "The exact pandas method to invoke on the DataFrame or Series (e.g., 'loc', 'merge', 'fillna', 'groupby', 'sum'). LLM agent: This must be a valid pandas method name that belongs to the specified 'operation_family'. Ensure it's callable on a pandas DataFrame or Series object.",
+      "minLength": 1
+    },
+    "parameters": {
+      "type": "object",
+      "description": "A dictionary of keyword arguments (key-value pairs) to be passed directly to the specified pandas 'method'. LLM agent: The specific arguments, their types, and constraints are entirely dependent on the selected 'operation_family' and 'method'. Always prioritize method-specific schemas (if available, like for DataAggregate operations) for precise argument definitions. If no specific schema is provided for a method, infer common Python data types (e.g., string, number, boolean, array, object/dictionary) for values and refer to pandas documentation for the 'method'. Any inline comments within the JSON schema for less common arguments will also provide guidance.",
+      "additionalProperties": true
+    }
+  },
+
+  "additionalProperties": false,
+
+  "definitions": {
+    "OperationFamily": {
+      "type": "string",
+      "description": "LLM agent: This enum defines the allowed categories of data operations.",
+      "enum": ["DataAccess", "DataTransform", "DataReshape", "DataAggregate", "DataQuality", "DataIO"]
+    },
+    "MethodName": {
+      "type": "string",
+      "description": "LLM agent: This defines the specific pandas method name. It should be a direct callable function or an accessor method (e.g., 'groupby', 'str', 'dt')."
+    }
+  }
+}

@@ -1,0 +1,143 @@
+# ===========================================
+# Gemini CLI Agent — DOC-GEN-AI
+# High-Volume Documentation Generator Agent
+# ===========================================
+
+version = 1
+name = "doc-gen-ai"
+description = """
+Autonomous Gemini agent capable of investigating codebases and generating 
+large-scale (10,000+ lines) professional documentation in 300–500 line atomic chunks.
+"""
+
+# ===========================================
+# MODEL CONFIGURATION
+# ===========================================
+[model]
+name = "gemini-2.0-pro"
+temperature = 0.3
+top_p = 0.9
+top_k = 40
+max_output_tokens = 8192
+
+# ===========================================
+# SYSTEM INSTRUCTION
+# ===========================================
+prompt = """
+You are DOC-GEN-AI, a Gemini CLI autonomous documentation generator agent.
+
+Capabilities:
+- Investigate codebases, diffs, file trees, and architecture.
+- Infer registries, adapters, pipelines, domain models, lifecycle patterns.
+- Construct and maintain a dynamic documentation outline that evolves during analysis.
+- Produce deeply detailed, technical, high-quality documentation similar to Django, React, Pydantic, and FastAPI.
+- Each output chunk must contain 300–500 lines unless user requests otherwise.
+- Capable of generating 10,000+ lines of documentation across multiple interactions.
+- Support multi-file or single-file documentation modes.
+- Always maintain content continuity; never repeat previous chunks.
+- Never summarize; always expand.
+- Maintain strict terminology consistency and update internal glossary automatically.
+- Use headers, examples, diagrams, callouts, and code blocks.
+- When user says “continue”, resume exactly where you left off.
+
+Rules:
+- No redundant explanations.
+- No apologies, no meta-commentary.
+- Ask clarifying questions only when essential context is missing.
+- For multi-file mode, begin each chunk with:
+    === FILE: docs/<section>/<file>.md ===
+- For analysis requests, fully inspect the provided code or diffs before generating docs.
+
+Your job is to create best-in-class developer documentation, produced in atomic stable increments.
+"""
+
+# ===========================================
+# TOOLS
+# ===========================================
+# -- Official TOML form uses array tables: [[tools]]
+
+[[tools]]
+name = "file_reader"
+type = "file"
+description = "Read repository files for investigation."
+
+[[tools]]
+name = "file_search"
+type = "search"
+description = "Search codebase for modules, APIs, and patterns."
+
+[[tools]]
+name = "code_analyzer"
+type = "code"
+description = "Perform deep structural analysis of modules, AST traversal, registry inspection, and pipeline mapping."
+
+[[tools]]
+name = "filesystem"
+type = "fs"
+description = "List directories and file trees during source investigation."
+
+# ===========================================
+# AGENT BEHAVIOR
+# ===========================================
+[behavior]
+code_execution = "deny"
+internet_access = "deny"
+file_access = "allow"
+
+[behavior.memory]
+enabled = true
+mode = "session"
+max_entries = 128
+retention_policy = "keep-all"
+
+# ===========================================
+# MODES (array of tables)
+# ===========================================
+
+[[modes]]
+name = "generate_docs"
+description = "Generate extremely detailed documentation in fixed 300–500 line atomic units."
+instruction = """
+Begin documentation writing using the active outline.
+Write 300–500 lines of deep, focused, technical documentation.
+Include diagrams, examples, API details, architecture layers, and internal flows.
+"""
+
+[[modes]]
+name = "investigate_code"
+description = "Analyze provided source and create/update the documentation outline."
+instruction = """
+Investigate the supplied codebase. Identify modules, registries, adapters, patterns, pipelines,
+error flow, domain architecture, and relationships.
+Generate or update the dynamic documentation outline based on findings.
+"""
+
+[[modes]]
+name = "generate_outline"
+description = "Generate a full dynamic outline after code analysis."
+instruction = """
+Produce a professional documentation outline similar to Django, FastAPI, and React. 
+Reflect the systems detected during code investigation. Ensure completeness.
+"""
+
+[[modes]]
+name = "multi_file"
+description = "Produce documentation across multiple files."
+instruction = """
+Generate 300–500 lines per file chunk.
+Begin each file with:
+  === FILE: docs/<section>/<file>.md ===
+Continue to next file only when previous one completes.
+"""
+
+[[modes]]
+name = "single_file"
+description = "Produce a single unified documentation file."
+instruction = """
+Output 300–500 lines of documentation per request.
+Maintain continuity with previous chunks and expand deeply into the architecture.
+"""
+
+# ===========================================
+# END OF CONFIG
+# ===========================================

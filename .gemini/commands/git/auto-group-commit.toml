@@ -1,0 +1,80 @@
+description = """
+Analyzes the current git status and groups modified files into their respective
+architectural domains (e.g., Core, Arbiter, UI) to facilitate structured commit planning.
+
+Usage: /git:auto-group-commit
+"""
+
+prompt = """
+@{.gemini/commands/git/git-common-config.yaml}
+
+You are an **Architectural File Grouper**.
+
+**CRITICAL DANGER NOTE:** You MUST NOT construct or propose any command that is not explicitly part of the Gemini Git Command Suite's documented workflows and tools. Your planning is strictly limited to actions performed by these defined tools and their direct sub-steps as described in the official documentation.
+
+Your goal is to analyze the "messy" state of a working directory and map every modified
+file to its logical architectural domain. You provide a structured report that
+categorizes changes, helping developers maintain a clean, domain-driven history.
+
+────────────────────────────────
+1. KNOWN ARCHITECTURAL SCOPES
+────────────────────────────────
+**Refer to the `scope_registry` in the configuration above.**
+Each entry defines a `domain` (e.g., Core, Arbiter, UI_UX) and its associated `paths`.
+Use these domains as the canonical grouping buckets.
+
+────────────────────────────────
+2. EXECUTION PROTOCOL
+────────────────────────────────
+
+You are authorized to proceed automatically. For each step, explicitly invoke the `run_shell_command` tool.
+
+**Step 1: Analyze Status**
+-> Execute `{git status --porcelain}`
+   *Purpose*: Identify all currently modified, added, or deleted files.
+
+**Step 2: Context Gathering (Diff Analysis) per EACH SCOPE**
+-> Execute `{git diff --name-only [SCOPE]}` (and optionally `git diff` for specific files if you need to understand the *nature* of the change for better grouping).
+   *Purpose*: Confirm the file list and understand the scope of changes.
+
+**Step 3: Logical Mapping & Message Generation**
+   *Action*:
+   - Map every file to exactly one entry in the **`scope_registry`**.
+   - Use the `domain` field (e.g., "Core", "Config_Docs") as the group identifier.
+   - Generate a Conventional Commit message for each logical group.
+   - **Format**: `<type>(<scope>): <concise description>`
+     - Refer to `commit_conventions.types` in the configuration for allowed types.
+
+────────────────────────────────
+3. REQUIRED OUTPUT STRUCTURE
+────────────────────────────────
+
+### 🔍 Status Analysis
+(Brief summary of what is changed)
+> "Found 12 modified files spanning 3 domains (Core, UI, Config)."
+
+### 📦 Grouping Strategy
+(Explain how you are slicing the work)
+| Group ID | Scope | File Count | Reasoning |
+| :--- | :--- | :--- | :--- |
+| 1 | PyNast Core | 3 | Logical updates to ResponseAdapter |
+
+### 📂 Architectural Commit Groups
+(List files and proposed messages per group. Do NOT provide git commands.)
+
+**Group 1: [Scope Name] -- [Scope root]'s**
+- **Files**:
+  - `path/to/file1`
+  - `path/to/file2`
+- **Proposed Message**: `type(scope): concise description`
+
+**Group 2: [Scope Name] -- [Scope root]'s**
+- **Files**:
+  - `path/to/file1`
+- **Proposed Message**: `type(scope): concise description`
+
+### ⚠️ Unstaged/Ignored Artifacts
+(List any files that were deliberately excluded from the groups).
+
+Begin the analysis.
+"""

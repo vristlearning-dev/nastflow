@@ -1,0 +1,650 @@
+{
+  "$id": "https://example.com/schemas/step.dataaccess.json",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "DataFrame DataAccess Step",
+  "description": "A single step for accessing, filtering, or selecting subsets of data from a pandas DataFrame. This schema uses a 'oneOf' dispatcher to route to the correct parameter schema based on the 'method'.",
+  "type": "object",
+  "properties": {
+    "step_id": {
+      "type": "string",
+      "description": "A unique identifier for this step in the pipeline.",
+      "pattern": "^[a-zA-Z0-9_]+$"
+    },
+    "step_name": {
+      "type": "string",
+      "description": "A user-friendly name for this step."
+    },
+    "description": {
+      "type": "string",
+      "description": "A detailed description of what this step does."
+    },
+    "operation_family": {
+      "description": "The family of operation, fixed to 'DataAccess'.",
+      "type": "string",
+      "const": "DataAccess"
+    },
+    "method": {
+      "description": "The specific pandas method to be called for data access or selection.",
+      "type": "string",
+      "enum": [
+        "query",
+        "filter",
+        "head",
+        "tail",
+        "sample",
+        "drop",
+        "loc",
+        "iloc",
+        "isin",
+        "between",
+        "mask",
+        "where",
+        "take",
+        "select_dtypes"
+      ]
+    },
+    "on_column": {
+      "description": "Specifies the column(s) to operate on. Required for Series methods like 'isin' or 'between'.",
+      "oneOf": [
+        {
+          "$ref": "#/definitions/CommonParamDefinitions/definitions/ColumnName"
+        },
+        {
+          "$ref": "#/definitions/CommonParamDefinitions/definitions/ListOfColumnNames"
+        }
+      ]
+    },
+    "parameters": {
+      "description": "A dictionary of parameters specific to the selected method. The valid structure of this object depends on the value of the 'method' property.",
+      "type": "object",
+      "oneOf": [
+        {
+          "if": {
+            "properties": {
+              "method": {
+                "const": "query"
+              }
+            },
+            "required": ["method"]
+          },
+          "then": {
+            "$ref": "#/definitions/QueryParameters"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "method": {
+                "const": "filter"
+              }
+            },
+            "required": ["method"]
+          },
+          "then": {
+            "$ref": "#/definitions/FilterParameters"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "method": {
+                "const": "head"
+              }
+            },
+            "required": ["method"]
+          },
+          "then": {
+            "$ref": "#/definitions/HeadParameters"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "method": {
+                "const": "tail"
+              }
+            },
+            "required": ["method"]
+          },
+          "then": {
+            "$ref": "#/definitions/TailParameters"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "method": {
+                "const": "sample"
+              }
+            },
+            "required": ["method"]
+          },
+          "then": {
+            "$ref": "#/definitions/SampleParameters"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "method": {
+                "const": "drop"
+              }
+            },
+            "required": ["method"]
+          },
+          "then": {
+            "$ref": "#/definitions/DropParameters"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "method": {
+                "const": "loc"
+              }
+            },
+            "required": ["method"]
+          },
+          "then": {
+            "$ref": "#/definitions/LocParameters"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "method": {
+                "const": "iloc"
+              }
+            },
+            "required": ["method"]
+          },
+          "then": {
+            "$ref": "#/definitions/IlocParameters"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "method": {
+                "const": "isin"
+              }
+            },
+            "required": ["method"]
+          },
+          "then": {
+            "$ref": "#/definitions/IsInParameters"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "method": {
+                "const": "between"
+              }
+            },
+            "required": ["method"]
+          },
+          "then": {
+            "$ref": "#/definitions/BetweenParameters"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "method": {
+                "enum": ["mask", "where", "take"]
+              }
+            },
+            "required": ["method"]
+          },
+          "then": {
+            "$ref": "#/definitions/GenericDataAccessParameters"
+          }
+        },
+        {
+          "if": {
+            "properties": { "method": { "const": "select_dtypes" } },
+            "required": ["method"]
+          },
+          "then": {
+            "$ref": "#/definitions/SelectDtypesParameters"
+          }
+        }
+      ]
+    },
+    "output_variable": {
+      "type": "string",
+      "description": "The name of the variable to store the resulting DataFrame in.",
+      "pattern": "^[a-zA-Z_][a-zA-Z0-9_]*$"
+    }
+  },
+  "required": ["step_id", "operation_family", "method", "parameters"],
+  "definitions": {
+    "CommonParamDefinitions": {
+      "title": "Common Parameter Definitions",
+      "definitions": {
+        "ColumnName": {
+          "type": "string"
+        },
+        "ListOfColumnNames": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "ColumnSelector": {
+          "oneOf": [
+            {
+              "$ref": "#/definitions/CommonParamDefinitions/definitions/ColumnName"
+            },
+            {
+              "$ref": "#/definitions/CommonParamDefinitions/definitions/ListOfColumnNames"
+            }
+          ]
+        },
+        "Axis": {
+          "oneOf": [
+            {
+              "const": 0
+            },
+            {
+              "const": 1
+            },
+            {
+              "const": "index"
+            },
+            {
+              "const": "columns"
+            }
+          ]
+        },
+        "Inplace": {
+          "type": "boolean",
+          "default": false
+        },
+        "Scalar": {
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "QueryParameters": {
+      "title": "Parameters for query()",
+      "type": "object",
+      "properties": {
+        "expr": {
+          "type": "string"
+        },
+        "inplace": {
+          "$ref": "#/definitions/CommonParamDefinitions/definitions/Inplace"
+        },
+        "engine": {
+          "type": "string",
+          "enum": ["python", "numexpr"]
+        }
+      },
+      "required": ["expr"],
+      "additionalProperties": false
+    },
+    "FilterParameters": {
+      "title": "Parameters for filter()",
+      "type": "object",
+      "properties": {
+        "items": {
+          "$ref": "#/definitions/CommonParamDefinitions/definitions/ListOfColumnNames"
+        },
+        "like": {
+          "type": "string"
+        },
+        "regex": {
+          "type": "string"
+        },
+        "axis": {
+          "$ref": "#/definitions/CommonParamDefinitions/definitions/Axis"
+        }
+      },
+      "minProperties": 1,
+      "additionalProperties": false
+    },
+    "HeadParameters": {
+      "title": "Parameters for head()",
+      "type": "object",
+      "properties": {
+        "n": {
+          "type": "integer",
+          "default": 5,
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "TailParameters": {
+      "title": "Parameters for tail()",
+      "type": "object",
+      "properties": {
+        "n": {
+          "type": "integer",
+          "default": 5,
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "SampleParameters": {
+      "title": "Parameters for sample()",
+      "type": "object",
+      "properties": {
+        "n": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "frac": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "replace": {
+          "type": "boolean",
+          "default": false
+        },
+        "weights": {
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            }
+          ]
+        },
+        "random_state": {
+          "type": "integer"
+        },
+        "axis": {
+          "$ref": "#/definitions/CommonParamDefinitions/definitions/Axis"
+        },
+        "ignore_index": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "anyOf": [
+        {
+          "required": ["n"]
+        },
+        {
+          "required": ["frac"]
+        }
+      ],
+      "additionalProperties": false
+    },
+    "DropParameters": {
+      "title": "Parameters for drop()",
+      "type": "object",
+      "properties": {
+        "labels": {
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          ]
+        },
+        "axis": {
+          "$ref": "#/definitions/CommonParamDefinitions/definitions/Axis"
+        },
+        "index": {
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          ]
+        },
+        "columns": {
+          "$ref": "#/definitions/CommonParamDefinitions/definitions/ColumnSelector"
+        },
+        "level": {
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "integer"
+            }
+          ]
+        },
+        "inplace": {
+          "$ref": "#/definitions/CommonParamDefinitions/definitions/Inplace"
+        },
+        "errors": {
+          "type": "string",
+          "enum": ["ignore", "raise"]
+        }
+      },
+      "additionalProperties": false
+    },
+    "LocParameters": {
+      "title": "Parameters for loc[]",
+      "type": "object",
+      "properties": {
+        "rows": {
+          "oneOf": [
+            {
+              "$ref": "#/definitions/CommonParamDefinitions/definitions/Scalar"
+            },
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/CommonParamDefinitions/definitions/Scalar"
+              }
+            },
+            {
+              "type": "object",
+              "properties": {
+                "start": {
+                  "$ref": "#/definitions/CommonParamDefinitions/definitions/Scalar"
+                },
+                "stop": {
+                  "$ref": "#/definitions/CommonParamDefinitions/definitions/Scalar"
+                },
+                "step": {
+                  "$ref": "#/definitions/CommonParamDefinitions/definitions/Scalar"
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "columns": {
+          "oneOf": [
+            {
+              "$ref": "#/definitions/CommonParamDefinitions/definitions/ColumnSelector"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "start": {
+                  "$ref": "#/definitions/CommonParamDefinitions/definitions/ColumnName"
+                },
+                "stop": {
+                  "$ref": "#/definitions/CommonParamDefinitions/definitions/ColumnName"
+                },
+                "step": {
+                  "type": "integer"
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        }
+      },
+      "required": ["rows"],
+      "additionalProperties": false
+    },
+    "IlocParameters": {
+      "title": "Parameters for iloc[]",
+      "type": "object",
+      "properties": {
+        "rows": {
+          "oneOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "integer"
+              }
+            },
+            {
+              "type": "object",
+              "properties": {
+                "start": {
+                  "type": ["integer", "null"]
+                },
+                "stop": {
+                  "type": ["integer", "null"]
+                },
+                "step": {
+                  "type": ["integer", "null"]
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "columns": {
+          "oneOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "integer"
+              }
+            },
+            {
+              "type": "object",
+              "properties": {
+                "start": {
+                  "type": ["integer", "null"]
+                },
+                "stop": {
+                  "type": ["integer", "null"]
+                },
+                "step": {
+                  "type": ["integer", "null"]
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        }
+      },
+      "required": ["rows"],
+      "additionalProperties": false
+    },
+    "IsInParameters": {
+      "title": "Parameters for isin()",
+      "description": "Applies to a specific column defined in 'on_column'.",
+      "type": "object",
+      "properties": {
+        "values": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              }
+            ]
+          }
+        }
+      },
+      "required": ["values"],
+      "additionalProperties": false
+    },
+    "BetweenParameters": {
+      "title": "Parameters for between()",
+      "description": "Applies to a specific column defined in 'on_column'.",
+      "type": "object",
+      "properties": {
+        "left": {
+          "$ref": "#/definitions/CommonParamDefinitions/definitions/Scalar"
+        },
+        "right": {
+          "$ref": "#/definitions/CommonParamDefinitions/definitions/Scalar"
+        },
+        "inclusive": {
+          "type": "string",
+          "enum": ["both", "neither", "left", "right"],
+          "default": "both"
+        }
+      },
+      "required": ["left", "right"],
+      "additionalProperties": false
+    },
+    "SelectDtypesParameters": {
+      "type": "object",
+      "properties": {
+        "include": {
+          "oneOf": [{ "type": "string" }, { "type": "array", "items": { "type": "string" } }]
+        },
+        "exclude": {
+          "oneOf": [{ "type": "string" }, { "type": "array", "items": { "type": "string" } }]
+        }
+      },
+      "additionalProperties": false
+    },
+
+    "GenericDataAccessParameters": {
+      "title": "Generic DataAccess Parameters",
+      "type": "object",
+      "description": "A generic parameter object for less common DataAccess methods. Arguments are method-specific. Refer to the pandas documentation for the specified method. Common arguments for these methods might include 'cond', 'other', 'axis', or 'inplace'.",
+      "properties": {
+        "axis": {
+          "$ref": "#/definitions/CommonParamDefinitions/definitions/Axis"
+        },
+        "inplace": {
+          "$ref": "#/definitions/CommonParamDefinitions/definitions/Inplace"
+        }
+      },
+      "patternProperties": {
+        "^[a-zA-Z_][a-zA-Z0-9_]*$": {
+          "description": "A pandas method argument name.",
+          "type": ["string", "number", "boolean", "array", "object", "null"]
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

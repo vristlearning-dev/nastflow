@@ -1,0 +1,572 @@
+{
+  "$id": "https://example.com/schemas/step.dataio.json",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Pandas DataFrame DataIO Operation",
+  "description": "A step that involves a data input/output operation, such as reading from or writing to a file or database. This schema uses a hybrid approach, providing strict validation for common I/O methods and a generic fallback for others.",
+  "type": "object",
+  "properties": {
+    "step_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Unique identifier for this processing step."
+    },
+    "description": {
+      "type": "string",
+      "description": "A human-readable description of what this step does."
+    },
+    "operation_family": {
+      "description": "The family of operation, fixed to 'DataIO' for this schema.",
+      "type": "string",
+      "const": "DataIO"
+    },
+    "method": {
+      "description": "The specific pandas I/O method to be executed.",
+      "type": "string",
+      "enum": [
+        "read_csv",
+        "to_csv",
+        "read_excel",
+        "to_excel",
+        "read_json",
+        "to_json",
+        "read_sql",
+        "to_sql",
+        "read_feather",
+        "to_feather",
+        "read_parquet",
+        "to_parquet",
+        "read_pickle",
+        "to_pickle"
+      ]
+    },
+    "parameters": {
+      "description": "Parameters for the selected I/O method. The structure is conditional based on the 'method' value.",
+      "oneOf": [
+        {
+          "if": {
+            "properties": {
+              "method": {
+                "const": "read_csv"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/read_csv_params"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "method": {
+                "const": "to_csv"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/to_csv_params"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "method": {
+                "const": "read_excel"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/read_excel_params"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "method": {
+                "const": "to_excel"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/to_excel_params"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "method": {
+                "const": "read_json"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/read_json_params"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "method": {
+                "const": "to_json"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/to_json_params"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "method": {
+                "const": "read_sql"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/read_sql_params"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "method": {
+                "const": "to_sql"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/to_sql_params"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "method": {
+                "enum": ["read_feather", "to_feather", "read_parquet", "to_parquet", "read_pickle", "to_pickle"]
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/GenericMethodParameters"
+          }
+        }
+      ]
+    },
+    "outputs": {
+      "type": "array",
+      "description": "A list of dataframes produced by this step.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The unique identifier for the output dataframe."
+          },
+          "description": {
+            "type": "string",
+            "description": "A description of this specific output."
+          }
+        },
+        "required": ["id"]
+      }
+    }
+  },
+  "required": ["step_id", "operation_family", "method", "parameters"],
+  "$defs": {
+    "CommonParamDefinitions": {
+      "definitions": {
+        "FilePath": {
+          "type": "string",
+          "description": "A string representing a file path or a URL."
+        },
+        "String": {
+          "type": "string"
+        },
+        "Boolean": {
+          "type": "boolean"
+        },
+        "Integer": {
+          "type": "integer"
+        },
+        "ListOfStrings": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "ListOfIntegers": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "StringOrListOfStrings": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/CommonParamDefinitions/definitions/String"
+            },
+            {
+              "$ref": "#/$defs/CommonParamDefinitions/definitions/ListOfStrings"
+            }
+          ]
+        },
+        "IntegerOrListOfIntegers": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/CommonParamDefinitions/definitions/Integer"
+            },
+            {
+              "$ref": "#/$defs/CommonParamDefinitions/definitions/ListOfIntegers"
+            }
+          ]
+        },
+        "Dtype": {
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "patternProperties": {
+                "^[a-zA-Z0-9_]+$": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "SqlAlchemyConnection": {
+          "type": "string",
+          "description": "SQLAlchemy connectable, str, or sqlite3 connection."
+        }
+      }
+    },
+    "read_csv_params": {
+      "type": "object",
+      "properties": {
+        "filepath_or_buffer": {
+          "$ref": "#/$defs/CommonParamDefinitions/definitions/FilePath"
+        },
+        "sep": {
+          "$ref": "#/$defs/CommonParamDefinitions/definitions/String"
+        },
+        "header": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/CommonParamDefinitions/definitions/Integer"
+            },
+            {
+              "$ref": "#/$defs/CommonParamDefinitions/definitions/ListOfIntegers"
+            }
+          ]
+        },
+        "names": {
+          "$ref": "#/$defs/CommonParamDefinitions/definitions/ListOfStrings"
+        },
+        "index_col": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/CommonParamDefinitions/definitions/String"
+            },
+            {
+              "$ref": "#/$defs/CommonParamDefinitions/definitions/Integer"
+            },
+            {
+              "$ref": "#/$defs/CommonParamDefinitions/definitions/ListOfStrings"
+            },
+            {
+              "$ref": "#/$defs/CommonParamDefinitions/definitions/ListOfIntegers"
+            },
+            {
+              "type": "boolean",
+              "const": false
+            }
+          ]
+        },
+        "usecols": {
+          "$ref": "#/$defs/CommonParamDefinitions/definitions/StringOrListOfStrings"
+        },
+        "dtype": {
+          "$ref": "#/$defs/CommonParamDefinitions/definitions/Dtype"
+        },
+        "engine": {
+          "type": "string",
+          "enum": ["c", "python", "pyarrow"]
+        },
+        "skiprows": {
+          "$ref": "#/$defs/CommonParamDefinitions/definitions/IntegerOrListOfIntegers"
+        },
+        "nrows": {
+          "$ref": "#/$defs/CommonParamDefinitions/definitions/Integer"
+        },
+        "encoding": {
+          "$ref": "#/$defs/CommonParamDefinitions/definitions/String"
+        },
+        "na_values": {
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            {
+              "type": "object"
+            }
+          ]
+        }
+      },
+      "required": ["filepath_or_buffer"],
+      "additionalProperties": false
+    },
+    "to_csv_params": {
+      "type": "object",
+      "properties": {
+        "path_or_buf": {
+          "$ref": "#/$defs/CommonParamDefinitions/definitions/FilePath"
+        },
+        "sep": {
+          "type": "string",
+          "default": ","
+        },
+        "na_rep": {
+          "type": "string",
+          "default": ""
+        },
+        "columns": {
+          "$ref": "#/$defs/CommonParamDefinitions/definitions/ListOfStrings"
+        },
+        "header": {
+          "$ref": "#/$defs/CommonParamDefinitions/definitions/Boolean"
+        },
+        "index": {
+          "$ref": "#/$defs/CommonParamDefinitions/definitions/Boolean"
+        },
+        "index_label": {
+          "$ref": "#/$defs/CommonParamDefinitions/definitions/StringOrListOfStrings"
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["w", "a"],
+          "default": "w"
+        },
+        "encoding": {
+          "$ref": "#/$defs/CommonParamDefinitions/definitions/String"
+        }
+      },
+      "required": ["path_or_buf"],
+      "additionalProperties": false
+    },
+    "read_excel_params": {
+      "type": "object",
+      "properties": {
+        "io": {
+          "$ref": "#/$defs/CommonParamDefinitions/definitions/FilePath"
+        },
+        "sheet_name": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/CommonParamDefinitions/definitions/String"
+            },
+            {
+              "$ref": "#/$defs/CommonParamDefinitions/definitions/Integer"
+            },
+            {
+              "$ref": "#/$defs/CommonParamDefinitions/definitions/ListOfStrings"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "header": {
+          "$ref": "#/$defs/CommonParamDefinitions/definitions/Integer"
+        },
+        "names": {
+          "$ref": "#/$defs/CommonParamDefinitions/definitions/ListOfStrings"
+        },
+        "index_col": {
+          "$ref": "#/$defs/CommonParamDefinitions/definitions/Integer"
+        },
+        "usecols": {
+          "$ref": "#/$defs/CommonParamDefinitions/definitions/StringOrListOfStrings"
+        },
+        "dtype": {
+          "$ref": "#/$defs/CommonParamDefinitions/definitions/Dtype"
+        },
+        "engine": {
+          "type": "string",
+          "enum": ["openpyxl", "calamine", "odf", "pyxlsb", "xlrd"]
+        },
+        "skiprows": {
+          "$ref": "#/$defs/CommonParamDefinitions/definitions/Integer"
+        },
+        "nrows": {
+          "$ref": "#/$defs/CommonParamDefinitions/definitions/Integer"
+        }
+      },
+      "required": ["io"],
+      "additionalProperties": false
+    },
+    "to_excel_params": {
+      "type": "object",
+      "properties": {
+        "excel_writer": {
+          "$ref": "#/$defs/CommonParamDefinitions/definitions/FilePath"
+        },
+        "sheet_name": {
+          "$ref": "#/$defs/CommonParamDefinitions/definitions/String"
+        },
+        "na_rep": {
+          "$ref": "#/$defs/CommonParamDefinitions/definitions/String"
+        },
+        "columns": {
+          "$ref": "#/$defs/CommonParamDefinitions/definitions/ListOfStrings"
+        },
+        "header": {
+          "$ref": "#/$defs/CommonParamDefinitions/definitions/Boolean"
+        },
+        "index": {
+          "$ref": "#/$defs/CommonParamDefinitions/definitions/Boolean"
+        },
+        "index_label": {
+          "$ref": "#/$defs/CommonParamDefinitions/definitions/StringOrListOfStrings"
+        },
+        "startrow": {
+          "$ref": "#/$defs/CommonParamDefinitions/definitions/Integer"
+        },
+        "startcol": {
+          "$ref": "#/$defs/CommonParamDefinitions/definitions/Integer"
+        },
+        "engine": {
+          "type": "string",
+          "enum": ["openpyxl", "xlsxwriter"]
+        }
+      },
+      "required": ["excel_writer"],
+      "additionalProperties": false
+    },
+    "read_json_params": {
+      "type": "object",
+      "properties": {
+        "path_or_buf": {
+          "$ref": "#/$defs/CommonParamDefinitions/definitions/FilePath"
+        },
+        "orient": {
+          "type": "string",
+          "enum": ["split", "records", "index", "columns", "values", "table"]
+        },
+        "lines": {
+          "$ref": "#/$defs/CommonParamDefinitions/definitions/Boolean"
+        },
+        "dtype": {
+          "$ref": "#/$defs/CommonParamDefinitions/definitions/Dtype"
+        },
+        "chunksize": {
+          "$ref": "#/$defs/CommonParamDefinitions/definitions/Integer"
+        }
+      },
+      "required": ["path_or_buf"],
+      "additionalProperties": false
+    },
+    "to_json_params": {
+      "type": "object",
+      "properties": {
+        "path_or_buf": {
+          "$ref": "#/$defs/CommonParamDefinitions/definitions/FilePath"
+        },
+        "orient": {
+          "type": "string",
+          "enum": ["split", "records", "index", "columns", "values", "table"]
+        },
+        "lines": {
+          "$ref": "#/$defs/CommonParamDefinitions/definitions/Boolean"
+        },
+        "indent": {
+          "$ref": "#/$defs/CommonParamDefinitions/definitions/Integer"
+        }
+      },
+      "additionalProperties": false
+    },
+    "read_sql_params": {
+      "type": "object",
+      "properties": {
+        "sql": {
+          "$ref": "#/$defs/CommonParamDefinitions/definitions/String"
+        },
+        "con": {
+          "$ref": "#/$defs/CommonParamDefinitions/definitions/SqlAlchemyConnection"
+        },
+        "index_col": {
+          "$ref": "#/$defs/CommonParamDefinitions/definitions/StringOrListOfStrings"
+        },
+        "columns": {
+          "$ref": "#/$defs/CommonParamDefinitions/definitions/ListOfStrings"
+        },
+        "chunksize": {
+          "$ref": "#/$defs/CommonParamDefinitions/definitions/Integer"
+        }
+      },
+      "required": ["sql", "con"],
+      "additionalProperties": false
+    },
+    "to_sql_params": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/CommonParamDefinitions/definitions/String"
+        },
+        "con": {
+          "$ref": "#/$defs/CommonParamDefinitions/definitions/SqlAlchemyConnection"
+        },
+        "schema": {
+          "$ref": "#/$defs/CommonParamDefinitions/definitions/String"
+        },
+        "if_exists": {
+          "type": "string",
+          "enum": ["fail", "replace", "append"]
+        },
+        "index": {
+          "$ref": "#/$defs/CommonParamDefinitions/definitions/Boolean"
+        },
+        "index_label": {
+          "$ref": "#/$defs/CommonParamDefinitions/definitions/StringOrListOfStrings"
+        },
+        "chunksize": {
+          "$ref": "#/$defs/CommonParamDefinitions/definitions/Integer"
+        },
+        "dtype": {
+          "$ref": "#/$defs/CommonParamDefinitions/definitions/Dtype"
+        }
+      },
+      "required": ["name", "con"],
+      "additionalProperties": false
+    },
+    "GenericMethodParameters": {
+      "type": "object",
+      "description": "Parameters for a less common or generic I/O method. Arguments are method-specific. Please refer to the pandas documentation for the exact arguments for the chosen method. The most common argument is 'path' or 'filepath_or_buffer'.",
+      "properties": {
+        "path": {
+          "$ref": "#/$defs/CommonParamDefinitions/definitions/FilePath"
+        },
+        "filepath_or_buffer": {
+          "$ref": "#/$defs/CommonParamDefinitions/definitions/FilePath"
+        },
+        "compression": {
+          "type": "string",
+          "enum": ["infer", "gzip", "bz2", "zip", "xz", "zstd", "tar", null]
+        }
+      },
+      "patternProperties": {
+        "^[a-zA-Z_][a-zA-Z0-9_]*$": {
+          "type": ["string", "number", "boolean", "array", "object", "null"]
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

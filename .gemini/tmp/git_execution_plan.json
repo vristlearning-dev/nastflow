@@ -1,0 +1,19 @@
+{
+  "query": "discard all plans i have executed all the git commits.",
+  "steps": [
+    {
+      "id": 1,
+      "desc": "Remove the temporary execution plan file to clear the state.",
+      "cmd": "rm .gemini/tmp/git_execution_plan.json",
+      "safety": "Destructive",
+      "risk": "This will delete the previously generated execution plan file. This is the intended action to clear the state, but file deletion is always flagged as destructive."
+    },
+    {
+      "id": 2,
+      "desc": "Verify that the working directory is clean after your commits.",
+      "cmd": "git status",
+      "safety": "Safe",
+      "risk": "This is a read-only command and has no risk."
+    }
+  ]
+}

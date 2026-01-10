@@ -1,0 +1,49 @@
+# Gemini Git Tool Configuration
+# This file serves as the Single Source of Truth for branch names, scope mappings, 
+# and architectural definitions used by git automation tools in this directory.
+
+[branches]
+# The current active source for cherry-picks and integration
+source_integration_branch = "feat/doc_crud"
+
+# Branches actively targeted for refactoring or feature work
+focused = [
+    "pynast_refactor/pynast_core",
+    "pynast_refactor/PyNastArbiter",
+    "pynast_refactor/analyze",
+    "feat/ui_ux"
+]
+
+# Branches to explicitly ignore in scans and auto-discovery
+excluded = [
+    "main",
+    "master",
+    "HEAD",
+    "origin/*",
+    "backup/*"
+]
+
+[scope_mapping]
+# Maps directory paths to their owning Target Branch.
+# Used by: cherrypick-scan, cherrypick-release-router, verify-cherrypick
+"PyNast/" = "pynast_refactor/pynast_core"
+"PyNastArbiter/" = "pynast_refactor/PyNastArbiter"
+"analyze/" = "pynast_refactor/analyze"
+"static/" = "feat/ui_ux"
+"templates/" = "feat/ui_ux"
+
+[architectural_domains]
+# Logical groupings for file sorting and atomic commit generation.
+# Used by: atomic-commit-gen, auto-group-commit, execute-pending-commits
+priority_order = ["Core", "Arbiter", "Backend_App", "UI_UX", "Config_Docs"]
+Core = ["PyNast/"]
+Arbiter = ["PyNastArbiter/"]
+Backend_App = ["AnalyticaX/", "analyze/", "dataProcessing/", "agents/"]
+UI_UX = ["static/", "templates/"]
+Config_Docs = ["*.toml", "*.json", "*.yaml", "*.md", "requirements.txt", "manage.py"]
+
+[workflow_defaults]
+# Default settings for tools to use if not overridden by arguments
+scan_limit = 50
+verbose_level = 2
+dry_run = true

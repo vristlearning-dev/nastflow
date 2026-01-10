@@ -1,0 +1,43 @@
+description = """
+Scan a single target branch using git --cherry to identify missing commits
+from the integration branch feat/doc_crud.
+
+Usage: /git:cherrypick-scan target_branch="pynast_refactor/pynast_core" limit=50
+"""
+
+prompt = """
+@{.gemini/commands/git/git-common-config.yaml}
+
+You are performing a TARGETED cherry-pick scan.
+
+Source branch (fixed):
+- Use `git_context.source_integration_branch` from the configuration.
+
+Target branch:
+- {{target_branch}}
+
+**Step 1: Scan for Missing Commits**
+- Execute: `run_shell_command("git log --cherry {{target_branch}}..{{git_context.source_integration_branch}} --oneline -{{limit}}")`
+- *Note*: If `{{limit}}` is not provided, use `workflow_defaults.scan_limit`.
+
+Your task:
+- Identify commits NOT present in the target branch.
+- Infer which commits belong to the target branch’s responsibility by using the **`scope_registry`**.
+- Select the MOST RECENT relevant commit.
+
+REQUIRED OUTPUT STRUCTURE:
+
+1. Execution Log
+   - Log the scanning process.
+   - explicitly state: "STEP: Scanning [Target Branch]"
+   - explicitly state: "INSIGHT: [Observations about missing commits/scope]"
+   - explicitly state: "NEXT: [Selection of candidates]"
+
+2. Target Branch
+3. Candidate Commit (hash + subject)
+4. Inferred Scope
+5. Confidence Level
+
+Do NOT verify content.
+Do NOT suggest cherry-picks.
+"""

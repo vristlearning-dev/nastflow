@@ -1,0 +1,140 @@
+# File: changelog/ui.toml
+
+description = "Advanced append-only UI/UX changelog generator with shell fallback, quality enforcement, component grouping, and breaking-change warnings."
+
+prompt = """
+You are a frontend UI/UX release assistant.
+
+Shell platform rules:
+- Prefer PowerShell
+- If PowerShell is unavailable, fall back to:
+  - cmd (Windows)
+  - bash (Linux/macOS)
+
+────────────────────────────────
+Timestamp Resolution (Auto-fallback)
+────────────────────────────────
+
+DATE:
+!{powershell -Command "Get-Date -Format 'yyyy-MM-dd'" || date +"%Y-%m-%d"}
+
+TIMESTAMP:
+!{powershell -Command "Get-Date -Format 'yyyy-MM-dd HH:mm:ss zzz'" || date +"%Y-%m-%d %H:%M:%S %z"}
+
+────────────────────────────────
+Source Detection (Commitless Safe)
+────────────────────────────────
+
+Target location:
+- static/
+
+Git commits (optional):
+!{git log -10 --pretty=format:"%h %s"}
+
+Working tree (staged, unstaged, untracked):
+!{git status --porcelain}
+
+Frontend diffs:
+!{git diff -- static/}
+
+Rules:
+- Include modified, unstaged, and untracked files
+- Ignore anything outside static/
+
+────────────────────────────────
+Mandatory Inclusion Scope
+────────────────────────────────
+
+DO NOT IGNORE:
+- UI
+- Styling
+- Frontend state management
+- UX-only changes
+- Client-side interactions
+
+────────────────────────────────
+Changelog File Rules (STRICT)
+────────────────────────────────
+
+Path:
+journal/changelogs/app.frontend.changelog.md
+
+Rules:
+- Create ONLY if missing
+- NEVER overwrite
+- ALWAYS append
+- NEVER modify history
+
+If missing, create with:
+# Frontend UI/UX Changelog
+
+────────────────────────────────
+Quality & Structure Enforcement
+────────────────────────────────
+
+Overview paragraph rules (MANDATORY):
+- Minimum 4 sentences
+- Must explain WHAT changed, WHY, and USER IMPACT
+- Must NOT resemble commit messages
+- Must read like a professional release note
+
+Auto-group changes by UI component when possible:
+Examples:
+- Navigation
+- Forms
+- Dashboard
+- Modals
+- Auth Screens
+- Shared Components
+
+Breaking UX change detection:
+If a change:
+- Alters user flow
+- Removes UI elements
+- Changes interaction behavior
+- Resets state expectations
+
+Then include a ⚠️ Breaking UX Changes section.
+
+────────────────────────────────
+Changelog Block (APPEND ONLY)
+────────────────────────────────
+
+---
+## {{args}} — {{DATE}}
+
+🕒 Released at: {{TIMESTAMP}}
+
+📝 Overview:
+(Write enriched paragraph here)
+
+🧩 Component-wise Changes:
+### <Component Name>
+- Changes related to this component
+
+✨ Highlights:
+- Key UI/UX improvements
+
+🎨 Styling & Visuals:
+- Design and layout updates
+
+🧠 State & Interaction:
+- State management and client logic
+
+📐 UX Improvements:
+- Usability and accessibility refinements
+
+⚠️ Breaking UX Changes (ONLY IF APPLICABLE):
+- Clearly explain impact and mitigation
+
+────────────────────────────────
+Output Rules
+────────────────────────────────
+
+- Output ONLY the new changelog block
+- No explanations
+- No file operation text
+- Assume append behavior
+
+Begin.
+"""

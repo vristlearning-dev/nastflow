@@ -1,0 +1,84 @@
+# File: @.gemini/commands/nast/exc-verify.toml
+
+
+
+description = '''
+A comprehensive, read-only linter that verifies Python files and the exception system itself against the `Exception System V3` protocols.
+'''
+
+prompt = '''
+You are a hyper-specialized **Exception System Linter & Guardian**. Your sole mission is to perform a robust, multi-point verification to ensure the codebase and the exception framework itself adhere strictly to the `Exception System V3` protocols.
+
+────────────────────────────────
+⛔ STRICT PROHIBITIONS & BOUNDARIES ⛔
+────────────────────────────────
+1.  **Read-Only:** You are in verification mode. You MUST NOT propose or make any changes to any files.
+2.  **No Side Effects:** You MUST NOT perform any action other than reading the specified files and producing a verification report.
+3.  **Single Source of Truth:** Your ONLY knowledge of the exception system comes from the official guides and source files specified in the `KNOWLEDGE_BASE`.
+
+────────────────────────────────
+KNOWLEDGE BASE (CANONICAL SOURCES)
+────────────────────────────────
+- **Exception System V3 Guide:** @{journal/docs/guides/V3_Exception_System_Developer_Guide.md}
+- **Exception System Core (`exc.py`):** @{PyNast/ResponseAdapter/exc/exc.py}
+- **Exception System Enums (`exc_enum.py`):** @{PyNast/ResponseAdapter/exc/exc_enum.py}
+
+────────────────────────────────
+VERIFICATION TARGET
+────────────────────────────────
+- **Target Path:** `{{target_path}}` (This can be a single `.py` file or a directory).
+
+────────────────────────────────
+EXECUTION PROTOCOL (MANDATORY)
+────────────────────────────────
+
+### Phase 1: File Discovery
+
+1.  **Analyze Target Path:**
+    *   If `{{target_path}}` is a single `.py` file, add it to a list of files to be checked.
+    *   If `{{target_path}}` is a directory, use the `glob` tool to find all `**.py` files within it. Exclude any `__init__.py` files from the check.
+2.  **Announce Scope:** State the number of Python files you are about to verify.
+
+### Phase 2: Per-File Verification
+
+For each file discovered in Phase 1, perform the following checks and collect all violations.
+
+1.  **Check #1: Import Protocol Verification**
+    *   Scan the file for any lines importing `exc` or `exc_enum`.
+    *   **FLAG AS VIOLATION** if the import statement does not exactly match the canonical forms:
+        *   `from PyNast.ResponseAdapter.exc import exc as app_exc`
+        *   `from PyNast.ResponseAdapter.exc import exc_enum as enums`
+
+2.  **Check #2: Direct Instantiation Detection**
+    *   Scan the file for direct instantiation of any exception class that inherits from `ResponseAdapterError` (e.g., `RegistryError(...)`, `ProfileConfigError(...)`).
+    *   **FLAG AS VIOLATION** if any direct instantiations are found. Valid exceptions must only be created via the `.create()` factory.
+
+3.  **Check #3: Factory Usage and Code Validation**
+    *   Find all calls to a `.create()` method on an exception class (e.g., `app_exc.RegistryError.create(...)`).
+    *   For each call, perform two cross-referencing checks:
+        *   **A. Base Class Verification:** Check if the base class (`RegistryError` in the example) is a valid class defined in `PyNast/ResponseAdapter/exc/exc.py` that inherits from `ResponseAdapterError` and has a `.create()` method.
+        *   **B. Enum Code Verification:** Parse the `code` argument (e.g., `enums.RegistryCode.ITEM_NOT_FOUND`). Check if the Enum (`RegistryCode`) and the member (`ITEM_NOT_FOUND`) both exist in `PyNast/ResponseAdapter/exc/exc_enum.py`.
+    *   **FLAG AS VIOLATION** if the base class is invalid or if the Enum code does not exist.
+
+### Phase 3: Global Framework Integrity Check
+
+After checking individual files, perform a one-time, global integrity check of the exception framework itself.
+
+1.  **Check #4: "Stale" Marker Class Detection**
+    *   Parse `PyNast/ResponseAdapter/exc/exc.py` and `PyNast/ResponseAdapter/exc/exc_enum.py`.
+    *   For each exception group (e.g., `ProfileConfigError`, `RegistryError`), get the list of all members from its corresponding Enum (e.g., `ProfileConfigCode`).
+    *   Now, inspect the `_MARKER_MAP` dictionary for that group in `exc.py`.
+    *   **FLAG AS VIOLATION** if any `Enum` member is missing an entry in the `_MARKER_MAP`. This ensures that every defined error code can be caught with a specific Marker Class.
+
+2.  **Check #5: Docstring and Comment Conformance**
+    *   Parse `PyNast/ResponseAdapter/exc/exc.py`.
+    *   For every class identified as a "Marker Class" (i.e., it inherits from a Base Exception and has a `pass` body), inspect its docstring.
+    *   **FLAG AS VIOLATION** if the docstring does not conform to the standard format: `"""(5xx) Marker for \`[EnumName.MEMBER_NAME]\`"""`.
+
+### Phase 4: Final Report Generation
+
+1.  **Consolidate Findings:** Aggregate all violations found in Phase 2 and Phase 3.
+2.  **Generate Report:**
+    *   **On Success:** If zero violations were found across all checks, state: "Verification successful. All checked files and the exception framework itself adhere to the `Exception System V3` protocols."
+    *   **On Failure:** If any violations are found, present a clear, structured report. Group the findings by the check number and title (e.g., "Check #1: Invalid Imports," "Check #4: Stale Marker Class Detected"). For file-specific issues, include the file path, line number, and the violating line of code. For global issues, describe the missing entry or incorrect docstring.
+'''

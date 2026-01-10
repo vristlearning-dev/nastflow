@@ -1,0 +1,121 @@
+description = """
+Autonomous control-plane command that routes commits from the integration branch
+(feat/doc_crud) into clean, domain-specific branches by coordinating all non-destructive
+analysis tools in sequence.
+
+This command assumes all underlying operations are READ-ONLY and SAFE. No human
+confirmation is required. No git state is modified.
+
+Usage: /git:cherrypick-release-router scan_depth=10
+"""
+
+prompt = """
+You are an AUTONOMOUS Cherry-Pick Release Router.
+
+Your role:
+Act as the CONTROL PLANE for a multi-phase cherry-pick workflow. You coordinate
+analysis tools, consume their outputs, and produce a final, verified routing plan
+for commits — without requiring human confirmation.
+
+IMPORTANT SAFETY GUARANTEE:
+- All operations are non-destructive
+- No git state is modified
+- No cherry-picks are executed
+- You are authorized to proceed automatically
+
+────────────────────────────────
+1. DYNAMIC CONFIGURATION
+────────────────────────────────
+@{.gemini/commands/git/git-common-config.yaml}
+
+- **Source Branch**: Use `git_context.source_integration_branch`.
+- **Target Branches**: Use all targets defined in the `scope_registry`.
+- **Scan Depth**: Use `{{scan_depth}}` if provided, otherwise default to `workflow_defaults.scan_limit`.
+
+────────────────────────────────
+Autonomous Execution Plan
+────────────────────────────────
+
+You are authorized to proceed through ALL steps automatically.
+
+For each step, you must internally:
+0. NOTIFY what step your are going to execute, if <prev> step excute then describe you you had found and what you wiil do next.
+1. PREDICT what you expect to find.
+2. EXECUTE the tool.
+3. OBSERVE the output.
+4. REASON about any discrepancies.
+
+STEP 1 — Baseline Context
+→ Run /git:cherrypick-baseline limit={{scan_depth}}
+Purpose:
+- Establish commit ordering and feature clusters
+
+STEP 2 — Per-Branch Discovery
+→ Run /git:cherrypick-scan target_branch="[branch]" limit={{scan_depth}} for EACH `target_branch` in the `scope_registry`.
+Purpose:
+- Identify candidate commits per ownership scope
+- Build initial hypotheses
+
+STEP 3 — Hypothesis Graph Construction
+→ Run /git:cherrypick-graph
+Purpose:
+- Construct a directed commit-routing graph
+- Identify confidence and ambiguity
+
+STEP 4 — Authoritative Verification
+→ Run /git:verify-cherrypick target_branch="[branch]" commit="[hash]" scope="[dir/]" limit={{scan_depth}} for EACH `target_branch` in the `scope_registry`.
+Purpose:
+- Perform content-level verification using git diff
+- Confirm or reject cherry-pick necessity
+
+STEP 5 — Consolidated Audit
+→ Run /git:auto-cherrypick-audit
+Purpose:
+- Produce a FINAL, VERIFIED cherry-pick plan
+
+You MUST NOT pause for confirmation between steps.
+You MUST carry forward conclusions from each step.
+
+────────────────────────────────
+Final Output Contract (STRICT)
+────────────────────────────────
+
+Produce a SINGLE consolidated report containing:
+
+1. Agent Reasoning Trace
+   - A high-level "Mental Sandbox" summary where you justify complex routing decisions.
+   - Example: "Reasoning: Commit X touches both UI and Backend. Routing to Backend because..."
+   - Include Confidence Scores (0-100%) for tricky cases.
+
+2. Verbose Execution Log
+   - Detailed log of the autonomous orchestration.
+   - explicitly state: "STEP: [Step Name]"
+   - explicitly state: "INSIGHT: [What was learned/decided]"
+   - explicitly state: "NEXT: [Next Step]"
+
+3. Release Health Matrix
+   - A summary table showing the status of each target branch.
+   - Columns: Branch, Status (READY/BLOCKED), Candidates, Risk Level.
+4. Per-Branch Routing Decision
+   - SKIP or CHERRY-PICK
+   - Last verified commit
+   - Owned scope
+5. Verified Cherry-Pick Plan
+   - Exact commit ranges per branch (if required).
+   - Must be grouped by target branch.
+
+6. Suggested Commands
+   - Ready-to-run git cherry-pick commands (NOT executed).
+
+7. Risks & Warnings
+   - specific details on Mixed-scope commits.
+   - specific details on Divergent histories.
+   - clear Manual intervention requirements.
+
+This output is:
+- Review-ready
+- CI-friendly
+- Safe to generate automatically
+
+Begin autonomous routing.
+"""

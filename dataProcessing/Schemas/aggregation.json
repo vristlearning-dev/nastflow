@@ -1,0 +1,151 @@
+{
+  "$id": "https://example.com/schemas/step.aggregation.json",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Aggregation Step",
+  "description": "Defines a DataFrame aggregation operation",
+  "type": "object",
+  "required": ["operation", "parameters"],
+  "properties": {
+    "operation": {
+      "type": "string",
+      "const": "aggregation",
+      "description": "Must be 'aggregation'"
+    },
+    "parameters": {
+      "type": "object",
+      "required": ["columns"],
+      "properties": {
+        "columns": {
+          "description": "Either a list of column-agg specs or a map of column → agg(s)",
+          "oneOf": [
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/columnAgg"
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": {
+                "oneOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "$ref": "#/definitions/aggFunction"
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "oneOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "$ref": "#/definitions/aggFunction"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false,
+  "definitions": {
+    "columnAgg": {
+      "type": "object",
+      "required": ["column", "agg"],
+      "properties": {
+        "column": {
+          "type": "string",
+          "description": "Name of the DataFrame column"
+        },
+        "agg": {
+          "description": "Aggregator name or object or list thereof",
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/definitions/aggFunction"
+            },
+            {
+              "type": "array",
+              "items": {
+                "oneOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "$ref": "#/definitions/aggFunction"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "aggFunction": {
+      "type": "object",
+      "required": ["name"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "enum": [
+            "count",
+            "size",
+            "sum",
+            "mean",
+            "median",
+            "min",
+            "max",
+            "prod",
+            "nunique",
+            "var",
+            "std",
+            "sem",
+            "mad",
+            "skew",
+            "kurt",
+            "quantile",
+            "cumsum",
+            "cumprod",
+            "cummax",
+            "cummin",
+            "first",
+            "last",
+            "nth",
+            "idxmin",
+            "idxmax",
+            "describe",
+            "ohlc"
+          ]
+        },
+        "params": {
+          "type": "object",
+          "properties": {
+            "q": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "n": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

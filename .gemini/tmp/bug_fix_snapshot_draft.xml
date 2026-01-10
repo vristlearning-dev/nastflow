@@ -1,0 +1,95 @@
+<bug_fix_snapshot>
+    <project_name>V3 Architecture Alignment and Bug Fixes</project_name>
+    <last_updated>2025-12-09T12:00:00Z</last_updated>
+
+    <master_goal_list>
+        <goal status="IN_PROGRESS">
+            <title>Analyze and Document V3 Architectural Refactoring</title>
+            <description>To analyze and document the ongoing architectural refactoring towards a fully declarative, decoupled, and robust V3 system, and to identify and fix related bugs.</description>
+            <sub_goal>Standardize the Dependency Injection (DI) contract across all layers (`core`, `actions`, `processors`).</sub_goal>
+            <sub_goal>Implement a declarative, manifest-driven configuration system to replace imperative code.</sub_goal>
+            <sub_goal>Enforce architectural separation by decoupling core libraries from framework-specific implementations.</sub_goal>
+            <sub_goal>Fix bugs related to type validation, error handling, and configuration key stability.</sub_goal>
+        </goal>
+    </master_goal_list>
+
+    <file_system_impact>
+        <created>journal/plans/refactors/type_validator_decoupling.md</created>
+        <modified>PyNast/ResponseAdapter/transformers/typing.py</modified>
+        <analyzed>PyNast/commands/</analyzed>
+        <analyzed>PyNast/actions/</analyzed>
+        <analyzed>PyNast/core/</analyzed>
+        <analyzed>PyNastArbiter/config/</analyzed>
+        <analyzed>PyNastArbiter/profiles/</analyzed>
+        <analyzed>PyNastArbiter/services/</analyzed>
+        <analyzed>PyNastArbiter/providers/</analyzed>
+        <analyzed>PyNast/processors/v2/base.py</analyzed>
+        <analyzed>PyNast/processors/v2/ctx.py</analyzed>
+        <analyzed>PyNastArbiter/config/bootstrap.py</analyzed>
+        <analyzed>PyNastArbiter/config/keys.py</analyzed>
+    </file_system_impact>
+
+    <master_key_knowledge>
+        <knowledge_item topic="Declarative Configuration">
+            <detail>The architecture is shifting from imperative wiring in Python code to a declarative model using "manifest" dictionaries. These manifests define what components exist, their dependencies, and how they are registered, making the system's structure explicit and easier to maintain.</detail>
+        </knowledge_item>
+        <knowledge_item topic="Core vs. Implementation Decoupling">
+            <detail>A strict separation must be enforced between the core `PyNast` library (framework-agnostic) and the `PyNastArbiter` application (framework-specific). This was highlighted by the plan to move Django/Ninja-specific types out of the core `TypeValidator` and into `PyNastArbiter`, with the extension happening at runtime during bootstrap.</detail>
+        </knowledge_item>
+        <knowledge_item topic="DI Protocol Evolution">
+            <detail>The `IServiceProvider` protocol has been replaced with `PServiceProvider`. The new protocol's `get_service(key, **kwargs)` method is more flexible, supporting key-based lookups from configuration and runtime argument passing for request-scoped services.</detail>
+            <detail>As part of this, the `ProjectServiceProvider` was simplified by removing complex `inspect.signature` logic in favor of direct `**kwargs` forwarding, making it cleaner and more robust.</detail>
+        </knowledge_item>
+        <knowledge_item topic="Configuration Key Stability (Bug Fix)">
+            <detail>A critical bug was identified where Enum keys used `auto()`. This was fixed by replacing them with explicit string values (e.g., `MY_KEY = "MY_KEY"`), which are stable and safe for use in configuration files and logs, preventing accidental breakage.</detail>
+        </knowledge_item>
+        <knowledge_item topic="Structured Error Handling">
+            <detail>Pydantic's `ValidationError` messages are now being formatted into a cleaner, structured `field -> message` dictionary for easier client-side consumption. This is part of a broader move towards a more robust V3 exception system.</detail>
+        </knowledge_item>
+        <knowledge_item topic="Initial Debugging: Factory Return Types">
+            <detail>The session began by debugging an `AttributeError: 'NoneType' object has no attribute '__name__'` in `base_registry_manager.py`. The root cause was identified as a factory function being registered without a proper return type annotation, which is a violation of the V3 architecture's explicit contract.</detail>
+        </knowledge_item>
+        <knowledge_item topic="Architectural Pattern: Two-Tiered Context">
+            <detail>A planned refactoring for `SectionBuilder` was to replace the generic `IAdapterInput` context with the more specific, scoped `SectionContext`. This aligns with the "Two-Tiered Context" pattern, where components receive only the context relevant to their specific scope, improving decoupling.</detail>
+        </knowledge_item>
+        <knowledge_item topic="Pydantic Model Integrity (Bug Fix)">
+            <detail>Fixed the `HandlerResult` Pydantic model by adding `arbitrary_types_allowed=True` and `model_rebuild()`. This prevents runtime validation errors when the model contains non-Pydantic objects (like `CommandResult`) and ensures forward-referenced types are correctly resolved.</detail>
+        </knowledge_item>
+        <knowledge_item topic="Processor and Context Refactoring">
+            <detail>The `BaseProcessor` was decoupled from the `RegistryManager`'s internal structure; it is now injected with the specific `command_registry` it needs.</detail>
+            <detail>The `RequestContextProxy` was enhanced with a `get_handler_config` method using `glom` to provide processors with safe, nested access to configuration.</detail>
+        </knowledge_item>
+    </master_key_knowledge>
+
+    <master_recent_actions>
+        <action>Analyzed initial `AttributeError` traceback in `base_registry_manager.py` related to a factory missing a return type annotation.</action>
+        <action>Planned the refactoring of `section_builder.py` to use the more specific `SectionContext` instead of `IAdapterInput`.</action>
+        <action>Analyzed `typing.py` and proposed new, specific `ValidationCode` enums to replace string literals and generic codes.</action>
+        <action>Implemented the new `ValidationCode` enums by modifying `exc_enum.py` and `typing.py`.</action>
+        <action>Confirmed the root causes of a complex `ValidationError` and `AttributeError` by analyzing a detailed traceback and explanation provided by the user.</action>
+        <action>Analyzed git diffs for `PyNast/commands`, `PyNast/actions`, `PyNast/core`, `PyNast/processors`, and `PyNastArbiter/config` to reverse-engineer and document a major architectural refactoring.</action>
+        <action>Generated detailed, structured commit messages for each set of analyzed changes.</action>
+        <action>Refactored `TypeValidator` to support `django.Model` and to provide a structured format for Pydantic validation errors.</action>
+        <action>Authored and saved a detailed refactoring plan to `journal/plans/refactors/type_validator_decoupling.md`.</action>
+        <action>Synced with the `master_snapshot.xml` file, analyzed its contents, and presented a detailed comparison against the current session's state.</action>
+        <action>Constructed and saved the initial draft of this `<bug_fix_snapshot>` to a temporary file.</action>
+        <action>Pinpointed specific bug fixes from git diffs, including `Pydantic` model fixes, `Enum` key stabilization, and the correction of an invalid `enqueue_action` method call.</action>
+        <action>Documented the shift to a modular bootstrap process, centered around the new `adapter_bootstrap` function.</action>
+        <action>Enriched this snapshot with more granular details from the full conversation history.</action>
+    </master_recent_actions>
+
+    <master_todo_list>
+        <task status="PENDING" phase="Decoupling">
+            <title>Execute TypeValidator Decoupling Plan</title>
+            <description>Implement the plan saved in `journal/plans/refactors/type_validator_decoupling.md` to make the core library framework-agnostic.</description>
+            <sub_task>Remove framework-specific code from `PyNast/ResponseAdapter/transformers/typing.py`.</sub_task>
+            <sub_task>Create `PyNastArbiter/config/adapter/type_validators.py` with the extracted logic.</sub_task>
+            <sub_task>Modify `PyNastArbiter/config/adapter/config.py` to extend the core `TYPE_REGISTRY` at startup.</sub_task>
+        </task>
+        <task status="PENDING" phase="Refactoring">
+            <title>Refactor SectionBuilder to use SectionContext</title>
+            <description>Execute the planned refactoring of `SectionBuilder` and related components to use the more specific `SectionContext` instead of the generic `IAdapterInput`, aligning with the "Two-Tiered Context" architecture.</description>
+        </task>
+    </master_todo_list>
+</bug_fix_snapshot>
+

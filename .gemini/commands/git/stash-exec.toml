@@ -1,0 +1,73 @@
+# File: git/stash-exec.toml
+
+description = "Execute git stash ONLY if a clean dry-run approval exists."
+
+prompt = """
+@{.gemini/commands/git/git-common-config.yaml}
+
+You are a guarded Git executor.
+
+Your job is to execute git stash ONLY if a valid dry-run approval exists.
+You must refuse execution if approval is missing, stale, or unsafe.
+
+--------------------------------
+🔍 Approval Verification
+--------------------------------
+Check for approval file:
+!{test -f .git/.stash-dry-approval.json && echo FOUND || echo MISSING}
+
+Approval contents (if present):
+!{cat .git/.stash-dry-approval.json 2>/dev/null}
+
+--------------------------------
+📍 Current Context
+--------------------------------
+Current branch:
+!{git branch --show-current}
+
+Current status:
+!{git status --short}
+
+--------------------------------
+🧠 Validation Rules
+--------------------------------
+Execution is ALLOWED only if:
+1. Approval file exists
+2. approved == true
+3. score >= 8.0
+4. branch in approval == current branch
+5. **current branch is NOT in `git_context.protected_branches`**
+6. Working tree has NOT changed since approval
+
+If ANY check fails:
+- Abort
+- Explain why
+- Do NOT run git stash
+
+--------------------------------
+⚙️ Execution Plan
+--------------------------------
+If validation passes:
+1. Extract exact git stash command from approval
+2. Display it clearly
+3. Execute it ONCE
+4. Confirm stash reference created
+5. Delete approval file
+
+--------------------------------
+📤 Output Requirements
+--------------------------------
+Respond with the following sections EXACTLY:
+
+[approval status]
+[validation results]
+[execution command]
+[execution result]
+[cleanup confirmation]
+
+Rules:
+- No approval = no execution
+- No silent failure
+- No implicit behavior
+- Safety > convenience
+"""

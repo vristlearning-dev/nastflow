@@ -1,0 +1,109 @@
+{
+  "tools": {
+    "autoAccept": true,
+    "allowed": [
+      "run_shell_command(ls -la)",
+      "run_shell_command(ls -F)",
+      "run_shell_command(ls)",
+      "run_shell_command(pwd)",
+      "run_shell_command(cat package.json)",
+      "run_shell_command(grep -r)",
+      "run_shell_command(find .)",
+      "run_shell_command(whoami)",
+      "run_shell_command(date)",
+      "run_shell_command(echo)",
+
+      "run_shell_command(git status)",
+      "run_shell_command(git log --oneline)",
+      "run_shell_command(git log)",
+      "run_shell_command(git diff)",
+      "run_shell_command(git show)",
+      "run_shell_command(git branch)",
+      "run_shell_command(git remote -v)",
+      "run_shell_command(git config --list)",
+
+      "run_shell_command(npm list)",
+      "run_shell_command(npm test)",
+      "run_shell_command(npm audit)",
+      "run_shell_command(node -v)",
+      "run_shell_command(npm -v)"
+    ],
+    "git:auto-group-commit": {
+      "execution_policy": {
+        "description": "Read-only status analysis.",
+        "mode": "read_only",
+        "allowed_binaries": ["git"],
+        "allowed_args_patterns": [
+          "^status --porcelain$",
+          "^diff --name-only.*"
+        ],
+        "forbidden_args_patterns": ["add", "commit", "push", "checkout"],
+        "timeout_seconds": 10
+      }
+    },
+    "git:atomic-commit-gen": {
+      "execution_policy": {
+        "description": "Deep inspection and artifact generation. STRICTLY Read-only git operations.",
+        "mode": "read_only",
+        "allowed_binaries": ["git", "rm"],
+        "allowed_args_patterns": ["^status --porcelain$", "^diff.*"],
+        "forbidden_args_patterns": [
+          "add",
+          "commit",
+          "push",
+          "checkout",
+          "branch"
+        ],
+        "timeout_seconds": 30
+      }
+    },
+    "git:execute-pending-commits": {
+      "execution_policy": {
+        "description": "Write-enabled executor. Can modify git index and history.",
+        "mode": "read_write",
+        "allowed_binaries": ["git", "rm", "mv"],
+        "allowed_args_patterns": ["^add .*$", "^commit -F .*", "^log -1 .*$"],
+        "forbidden_args_patterns": ["push", "force", "reset", "rebase"],
+        "timeout_seconds": 60,
+        "require_confirmation": true
+      }
+    },
+    "git:cherrypick-release-router": {
+      "execution_policy": {
+        "description": "Orchestrator for analysis tools. Read-only.",
+        "mode": "read_only",
+        "allowed_binaries": ["git"],
+        "allowed_args_patterns": ["^log.*", "^diff.*", "^cherry.*"],
+        "forbidden_args_patterns": ["cherry-pick", "merge", "revert"],
+        "timeout_seconds": 120
+      }
+    }
+  },
+  "excludeTools": [
+    "run_shell_command(rm -rf)",
+    "run_shell_command(rm -r)",
+    "run_shell_command(rm)",
+    "run_shell_command(del)",
+    "run_shell_command(rmdir)",
+    "run_shell_command(sudo)",
+    "run_shell_command(su)",
+    "run_shell_command(chmod)",
+    "run_shell_command(chown)",
+    "run_shell_command(dd)",
+    "run_shell_command(mkfs)",
+    "run_shell_command(fdisk)",
+    "run_shell_command(shutdown)",
+    "run_shell_command(reboot)",
+    "run_shell_command(kill)",
+    "run_shell_command(pkill)",
+
+    "run_shell_command(git push --force)",
+    "run_shell_command(git push -f)",
+    "run_shell_command(git clean -fdx)",
+    "run_shell_command(git reset --hard)"
+  ],
+  "fileFiltering": {
+    "respectGitIgnore": true,
+    "enableRecursiveFileSearch": true
+  }
+}

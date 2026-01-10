@@ -1,0 +1,190 @@
+active_users_v3:
+    client_sections_order:
+    - user_table
+    default_next_action: null
+    profile_name: active_users_v3
+    section_configs:
+        user_table:
+            data_providers:
+                user_list_provider:
+                    data_source:
+                        path: self.payload.data.active_users
+                        source: response
+                    resolver:
+                        resolver_name: response_resolver
+                    schema_config:
+                        data_mapping:
+                            title: title
+                            users: users
+                        expects: dict
+                        schema_name: ActiveUserListSchema
+            section_name: user_table
+            view:
+                field_mapping:
+                    title: user_list_provider.title
+                    users: user_list_provider.users
+                view_type: active_users_table_view
+    version: '3.0'
+product_page_profile:
+    client_sections_order:
+    - product_details_section
+    default_next_action: null
+    profile_name: product_page_profile
+    section_configs:
+        product_details_section:
+            data_providers:
+                inventory_status_provider:
+                    data_source:
+                        path: self.payload.inventory
+                        source: response
+                    resolver:
+                        resolver_name: ResponseResolver
+                    schema_config:
+                        data_mapping: __root__
+                        expects: dict
+                        schema_name: InventoryStatusSchema
+                product_details_provider:
+                    data_source:
+                        path: self.payload.product
+                        source: response
+                    resolver:
+                        resolver_name: ResponseResolver
+                    schema_config:
+                        data_mapping: __root__
+                        expects: dict
+                        schema_name: ProductDetailsSchema
+                product_reviews_provider:
+                    data_source:
+                        path: self.payload.reviews
+                        source: response
+                    resolver:
+                        resolver_name: ResponseResolver
+                    schema_config:
+                        data_mapping: __root__
+                        expects: dict
+                        schema_name: ProductReviewListSchema
+            section_name: product_details_section
+            view:
+                field_mapping:
+                    inventory: inventory_status_provider
+                    product: product_details_provider
+                    reviews: product_reviews_provider
+                view_type: product_page_view
+    version: '3.0'
+project_dashboard_v3:
+    client_sections_order:
+    - dashboard
+    default_next_action: null
+    profile_name: project_dashboard_v3
+    section_configs:
+        dashboard:
+            data_providers:
+                metrics_provider:
+                    data_source:
+                        path: self.payload.data.project.metrics
+                        source: response
+                    resolver:
+                        resolver_name: response_resolver
+                    schema_config:
+                        data_mapping: __root__
+                        expects: dict
+                        schema_name: ProjectMetricsSchema
+                project_info_provider:
+                    data_source:
+                        path: self.payload.data.project
+                        source: response
+                    resolver:
+                        resolver_name: response_resolver
+                    schema_config:
+                        data_mapping:
+                            title: title
+                        expects: dict
+                        schema_name: ProjectInfoSchema
+                user_provider:
+                    data_source:
+                        path: self.payload.data.user
+                        source: response
+                    resolver:
+                        resolver_name: response_resolver
+                    schema_config:
+                        data_mapping:
+                            email: email
+                            id: id
+                            name: name
+                            theme: preferences.theme
+                            title: title
+                        expects: dict
+                        schema_name: UserProfileSchema
+            section_name: dashboard
+            view:
+                field_mapping:
+                    project_metrics: metrics_provider
+                    title: project_info_provider.title
+                    user_info: user_provider
+                view_type: project_dashboard_view
+    version: '3.0'
+simple_user_profile:
+    client_sections_order:
+    - user_summary
+    default_next_action: null
+    profile_name: simple_user_profile
+    section_configs:
+        user_summary:
+            data_providers:
+                main:
+                    data_source:
+                        path: self.payload.data.user
+                        source: response
+                    resolver:
+                        resolver_name: response_resolver
+                    schema_config:
+                        data_mapping:
+                            email: email
+                            id: id
+                            name: name
+                            theme: preferences.theme
+                            title: title
+                        expects: dict
+                        schema_name: UserProfileSchema
+            section_name: user_summary
+            view:
+                field_mapping:
+                    summary: main
+                    title: main.title
+                view_type: user_summary_view
+    version: '3.0'
+user_dashboard_profile:
+    client_sections_order:
+    - user_dashboard
+    default_next_action: null
+    profile_name: user_dashboard_profile
+    section_configs:
+        user_dashboard:
+            data_providers:
+                user_permissions_provider:
+                    data_source:
+                        path: self.payload.permissions_data
+                        source: response
+                    resolver:
+                        resolver_name: ResponseResolver
+                    schema_config:
+                        data_mapping: __root__
+                        expects: dict
+                        schema_name: UserPermissionsSchema
+                user_profile_provider:
+                    data_source:
+                        path: self.payload.user_data
+                        source: response
+                    resolver:
+                        resolver_name: ResponseResolver
+                    schema_config:
+                        data_mapping: __root__
+                        expects: dict
+                        schema_name: UserProfileSchema
+            section_name: user_dashboard
+            view:
+                field_mapping:
+                    auth: user_permissions_provider
+                    user: user_profile_provider
+                view_type: user_dashboard_view
+    version: '3.0'

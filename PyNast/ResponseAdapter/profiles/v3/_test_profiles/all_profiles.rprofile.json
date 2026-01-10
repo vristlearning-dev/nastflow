@@ -1,0 +1,271 @@
+{
+    "user_dashboard_profile": {
+        "profile_name": "user_dashboard_profile",
+        "version": "3.0",
+        "client_sections_order": [
+            "user_dashboard"
+        ],
+        "section_configs": {
+            "user_dashboard": {
+                "section_name": "user_dashboard",
+                "view": {
+                    "view_type": "user_dashboard_view",
+                    "field_mapping": {
+                        "user": "user_profile_provider",
+                        "auth": "user_permissions_provider"
+                    }
+                },
+                "data_providers": {
+                    "user_profile_provider": {
+                        "data_source": {
+                            "source": "response",
+                            "path": "self.payload.user_data"
+                        },
+                        "resolver": {
+                            "resolver_name": "ResponseResolver"
+                        },
+                        "schema_config": {
+                            "schema_name": "UserProfileSchema",
+                            "expects": "dict",
+                            "data_mapping": "__root__"
+                        }
+                    },
+                    "user_permissions_provider": {
+                        "data_source": {
+                            "source": "response",
+                            "path": "self.payload.permissions_data"
+                        },
+                        "resolver": {
+                            "resolver_name": "ResponseResolver"
+                        },
+                        "schema_config": {
+                            "schema_name": "UserPermissionsSchema",
+                            "expects": "dict",
+                            "data_mapping": "__root__"
+                        }
+                    }
+                }
+            }
+        },
+        "default_next_action": null
+    },
+    "simple_user_profile": {
+        "profile_name": "simple_user_profile",
+        "version": "3.0",
+        "client_sections_order": [
+            "user_summary"
+        ],
+        "section_configs": {
+            "user_summary": {
+                "section_name": "user_summary",
+                "view": {
+                    "view_type": "user_summary_view",
+                    "field_mapping": {
+                        "summary": "main",
+                        "title": "main.title"
+                    }
+                },
+                "data_providers": {
+                    "main": {
+                        "data_source": {
+                            "source": "response",
+                            "path": "self.payload.data.user"
+                        },
+                        "resolver": {
+                            "resolver_name": "response_resolver"
+                        },
+                        "schema_config": {
+                            "schema_name": "UserProfileSchema",
+                            "expects": "dict",
+                            "data_mapping": {
+                                "id": "id",
+                                "name": "name",
+                                "email": "email",
+                                "theme": "preferences.theme",
+                                "title": "title"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "default_next_action": null
+    },
+    "project_dashboard_v3": {
+        "profile_name": "project_dashboard_v3",
+        "version": "3.0",
+        "client_sections_order": [
+            "dashboard"
+        ],
+        "section_configs": {
+            "dashboard": {
+                "section_name": "dashboard",
+                "view": {
+                    "view_type": "project_dashboard_view",
+                    "field_mapping": {
+                        "user_info": "user_provider",
+                        "project_metrics": "metrics_provider",
+                        "title": "project_info_provider.title"
+                    }
+                },
+                "data_providers": {
+                    "user_provider": {
+                        "data_source": {
+                            "source": "response",
+                            "path": "self.payload.data.user"
+                        },
+                        "resolver": {
+                            "resolver_name": "response_resolver"
+                        },
+                        "schema_config": {
+                            "schema_name": "UserProfileSchema",
+                            "expects": "dict",
+                            "data_mapping": {
+                                "id": "id",
+                                "name": "name",
+                                "email": "email",
+                                "theme": "preferences.theme",
+                                "title": "title"
+                            }
+                        }
+                    },
+                    "metrics_provider": {
+                        "data_source": {
+                            "source": "response",
+                            "path": "self.payload.data.project.metrics"
+                        },
+                        "resolver": {
+                            "resolver_name": "response_resolver"
+                        },
+                        "schema_config": {
+                            "schema_name": "ProjectMetricsSchema",
+                            "expects": "dict",
+                            "data_mapping": "__root__"
+                        }
+                    },
+                    "project_info_provider": {
+                        "data_source": {
+                            "source": "response",
+                            "path": "self.payload.data.project"
+                        },
+                        "resolver": {
+                            "resolver_name": "response_resolver"
+                        },
+                        "schema_config": {
+                            "schema_name": "ProjectInfoSchema",
+                            "expects": "dict",
+                            "data_mapping": {
+                                "title": "title"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "default_next_action": null
+    },
+    "active_users_v3": {
+        "profile_name": "active_users_v3",
+        "version": "3.0",
+        "client_sections_order": [
+            "user_table"
+        ],
+        "section_configs": {
+            "user_table": {
+                "section_name": "user_table",
+                "view": {
+                    "view_type": "active_users_table_view",
+                    "field_mapping": {
+                        "users": "user_list_provider.users",
+                        "title": "user_list_provider.title"
+                    }
+                },
+                "data_providers": {
+                    "user_list_provider": {
+                        "data_source": {
+                            "source": "response",
+                            "path": "self.payload.data.active_users"
+                        },
+                        "resolver": {
+                            "resolver_name": "response_resolver"
+                        },
+                        "schema_config": {
+                            "schema_name": "ActiveUserListSchema",
+                            "expects": "dict",
+                            "data_mapping": {
+                                "title": "title",
+                                "users": "users"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "default_next_action": null
+    },
+    "product_page_profile": {
+        "profile_name": "product_page_profile",
+        "version": "3.0",
+        "client_sections_order": [
+            "product_details_section"
+        ],
+        "section_configs": {
+            "product_details_section": {
+                "section_name": "product_details_section",
+                "view": {
+                    "view_type": "product_page_view",
+                    "field_mapping": {
+                        "product": "product_details_provider",
+                        "inventory": "inventory_status_provider",
+                        "reviews": "product_reviews_provider"
+                    }
+                },
+                "data_providers": {
+                    "product_details_provider": {
+                        "data_source": {
+                            "source": "response",
+                            "path": "self.payload.product"
+                        },
+                        "resolver": {
+                            "resolver_name": "ResponseResolver"
+                        },
+                        "schema_config": {
+                            "schema_name": "ProductDetailsSchema",
+                            "expects": "dict",
+                            "data_mapping": "__root__"
+                        }
+                    },
+                    "inventory_status_provider": {
+                        "data_source": {
+                            "source": "response",
+                            "path": "self.payload.inventory"
+                        },
+                        "resolver": {
+                            "resolver_name": "ResponseResolver"
+                        },
+                        "schema_config": {
+                            "schema_name": "InventoryStatusSchema",
+                            "expects": "dict",
+                            "data_mapping": "__root__"
+                        }
+                    },
+                    "product_reviews_provider": {
+                        "data_source": {
+                            "source": "response",
+                            "path": "self.payload.reviews"
+                        },
+                        "resolver": {
+                            "resolver_name": "ResponseResolver"
+                        },
+                        "schema_config": {
+                            "schema_name": "ProductReviewListSchema",
+                            "expects": "dict",
+                            "data_mapping": "__root__"
+                        }
+                    }
+                }
+            }
+        },
+        "default_next_action": null
+    }
+}

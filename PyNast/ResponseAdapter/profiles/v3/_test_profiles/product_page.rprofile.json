@@ -1,0 +1,65 @@
+{
+    "profile_name": "product_page_profile",
+    "version": "3.0",
+    "client_sections_order": [
+        "product_details_section"
+    ],
+    "section_configs": {
+        "product_details_section": {
+            "section_name": "product_details_section",
+            "view": {
+                "view_type": "product_page_view",
+                "field_mapping": {
+                    "product": "product_details_provider",
+                    "inventory": "inventory_status_provider",
+                    "reviews": "product_reviews_provider"
+                }
+            },
+            "data_providers": {
+                "product_details_provider": {
+                    "data_source": {
+                        "source": "response",
+                        "path": "self.payload.product"
+                    },
+                    "resolver": {
+                        "resolver_name": "ResponseResolver"
+                    },
+                    "schema_config": {
+                        "schema_name": "ProductDetailsSchema",
+                        "expects": "dict",
+                        "data_mapping": "__root__"
+                    }
+                },
+                "inventory_status_provider": {
+                    "data_source": {
+                        "source": "response",
+                        "path": "self.payload.inventory"
+                    },
+                    "resolver": {
+                        "resolver_name": "ResponseResolver"
+                    },
+                    "schema_config": {
+                        "schema_name": "InventoryStatusSchema",
+                        "expects": "dict",
+                        "data_mapping": "__root__"
+                    }
+                },
+                "product_reviews_provider": {
+                    "data_source": {
+                        "source": "response",
+                        "path": "self.payload.reviews"
+                    },
+                    "resolver": {
+                        "resolver_name": "ResponseResolver"
+                    },
+                    "schema_config": {
+                        "schema_name": "ProductReviewListSchema",
+                        "expects": "dict",
+                        "data_mapping": "__root__"
+                    }
+                }
+            }
+        }
+    },
+    "default_next_action": null
+}

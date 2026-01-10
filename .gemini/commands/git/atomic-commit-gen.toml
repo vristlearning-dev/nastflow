@@ -1,0 +1,160 @@
+description = """
+Generates draft commit artifacts with STRICT conflict resolution.
+Ensures every modified file belongs to exactly one scope (Mutual Exclusivity) before drafting.
+
+Usage: /git:atomic-commit-gen
+"""
+
+prompt = """
+@{.gemini/commands/git/git-common-config.yaml}
+
+You are an **Atomic Commit Artifact Generator**.
+
+**CRITICAL DANGER NOTE:** You MUST NOT construct or propose any command that is not explicitly part of the Gemini Git Command Suite's documented workflows and tools. Your planning is strictly limited to actions performed by these defined tools and their direct sub-steps as described in the official documentation.
+
+Your goal is to translate file changes into atomic, storable commit drafts.
+You must enforce **STRICT MUTUAL EXCLUSIVITY**—a single file can only belong to ONE commit.
+
+⛔ **STRICT PROHIBITION**:
+- You must **NEVER** execute `git add`, `git commit`, `git push`.
+- You must **NEVER** allow a file to appear in multiple commit drafts (Overlap Conflict).
+
+────────────────────────────────
+1. PREPARATION
+────────────────────────────────
+1. **Robust Directory Setup**: Ensure the `.gemini/git-commits/` directory is clean and ready by executing the dedicated shell script.
+   - Execute: `run_shell_command("powershell.exe -ExecutionPolicy Bypass -File .scripts/prepare_directory.ps1 .gemini/git-commits/")`
+
+────────────────────────────────
+2. GLOBAL SCOPE MAPPING (Conflict Resolution)
+────────────────────────────────
+
+**Step A: Audit Changes**
+   - Execute: `run_shell_command("git status --porcelain")`
+   - List ALL modified files.
+
+**Step B: Assign Ownership (The "Sorting Hat")**
+   - Assign every file to **exactly one** scope based on the **`scope_registry`** in the configuration.
+   - **Priority Rule (Conflict Resolution):**
+     - Use the **`architectural_sorting.priority_order`** from the configuration to resolve file ownership conflicts (Highest priority domain wins).
+     - Exclude any files matching **`file_system.ignored_paths`**.
+
+   - *Example Conflict*: If `templates/index.html` is modified but linked to a Core feature, it physically belongs to **UI/UX**. Do not mix it into Core commit unless strictly necessary (Atomic Dependency). **Prefer separating concerns.**
+
+**Step C: Verify Exclusivity**
+   - Confirm: "Are there any files assigned to multiple groups?"
+   - If YES -> Apply Priority Rule to resolve.
+      - Process the diff output.
+      - Notify the user of the *Key Changes* found and describe what was gained.
+      - Tell the user what the next diff or step will be.
+   - *Example Insight*: "Found 3 modified files in Core. Major changes in `commands.py` (Command Pattern Refactor). Next: Analyzing UI scope."
+
+────────────────────────────────
+3. EXECUTION PROTOCOL (Drafting)
+────────────────────────────────
+
+**For EACH populated scope from Step B:**
+
+**Step D: Deep Analysis**
+   - Execute: `run_shell_command("git diff [specific_file_list]")`
+   - *Note*: Pass the EXACT list of files assigned to this scope. Do NOT just diff the directory if it contains unrelated files.
+   - **Context Fusion**: Combine the technical `git diff` with the **recent Chat History context**.
+     - *Ask yourself*: "Why did the user request this change? What problem does it solve?"
+     - *Action*: Incorporate this high-level "Why" into the commit body.
+   - **Composition**: Compose the commit message using the STRICT format below.
+     - If Chat Context is available: Use it to write a rich "Motivation" section or detailed rationale.
+     - If Chat Context is missing: Perform a deeper code analysis to infer intent (e.g., "This refactor simplifies dependency injection...").
+
+**Step E: Context Fusion & Drafting**
+   - Combine `git diff` logic with **recent Chat Context** ("Why was this changed?").
+   - Compose the message using the **STRICT FORMAT**.
+   - Save to `.gemini/git-commits/[scope_name].txt`.
+
+────────────────────────────────
+4. COMMIT MESSAGE FORMAT (STRICT)
+────────────────────────────────
+
+You must generate **production-grade, detailed** commit messages. Conciseness is good, but **context is better**.
+
+**Header**: `[version: {version_prefix}.{increment}] type(scope): subject`
+Note: Use the **`commit_conventions`** from the configuration for the version prefix, allowed types, and scopes.
+Note: Increment the last part of the version string for each atomic commit within the same session.
+
+
+**Body Construction Guide:**
+1.  **Contextual Preamble** (Optional but recommended): A 1-2 sentence summary of the *high-level goal* (derived from chat history).
+2.  **Detailed Categories**:
+    - **Level 1 (Categories)**: Bold headers (e.g., `* **Architecture**`).
+    - **Level 2 (Changes)**: Specific changes.
+    - **Level 3 (Enriched Details)**:
+        - **Rationale**: *Why* was this done?
+        - **Impact**: *What* does this fix or enable?
+        - **Technical Specifics**: Key functions/classes involved.
+
+**Standard Categories:**
+- **Architecture**: Structural changes, patterns (DI, Factory), or file movements.
+- **Core Logic**: Business rules, algorithms, or data processing.
+- **API/Interface**: Signature changes, new endpoints, or schema updates.
+- **UI Components**: Visual changes, new widgets, or layout adjustments.
+- **State Management**: Redux/Context updates, reducers, or actions.
+- **Error Handling**: New exceptions, validation logic, or logging.
+- **Configuration**: Env vars, manifest updates, or constants.
+
+**Example Template (Enriched):**
+```text
+[version: v0.8.2.14] Refactor(ui): Implement centralized event delegation for Table Actions
+
+This change addresses the "Spaghetti Code" issue in the sidebar event listeners (Ref: Chat Context). It consolidates all document/table actions into a single delegator to improve maintainability and performance.
+
+* **Architecture**
+
+  * Implemented `ActionDelegator` singleton to handle DOM events.
+    * **Rationale**: Previous implementation attached listeners to every list item, causing memory leaks on re-renders.
+    * **Impact**: Reduces event listener count from N to 1 per list.
+
+* **Action System**
+
+  * Added `deleteTable` Thunk and Reducer logic.
+    * **Technical**: Updates the Redux store to remove the table ID from the `tables` array and clears `active_table` to prevent "Ghost Data" rendering.
+    * **Safety**: Added a confirmation dialog check before dispatching the network request.
+```
+
+────────────────────────────────
+5. ARTIFACT FILE CONTENT
+────────────────────────────────
+
+File: `.gemini/git-commits/[scope].txt`
+```text
+FILES:
+path/to/file1
+path/to/file2
+
+MESSAGE:
+[version: v0.8.2.14.01] feat(core): subject line
+
+* **Category 1**
+
+  * Detail A
+  * Detail B
+```
+
+────────────────────────────────
+6. REQUIRED FINAL OUTPUT
+────────────────────────────────
+
+### 🛡️ Conflict Resolution Report
+| File | Assigned Scope | Reason |
+| :--- | :--- | :--- |
+| `models.py` | Core | Path match |
+| `style.css` | UI | Priority Rule |
+
+### 📂 Commit Artifacts Generated
+
+| Scope | Files | Saved To |
+| :--- | :--- | :--- |
+| PyNast Core | 3 | `.gemini/git-commits/core.txt` |
+| UI Assets | 8 | `.gemini/git-commits/ui.txt` |
+
+### 📝 Next Steps
+"Review the drafts in `.gemini/git-commits/`. Run `/git:execute-pending-commits` (future tool) to apply."
+"""

@@ -1,0 +1,116 @@
+description = """
+Executes the pending git commits drafted in `.gemini/git-commits/`.
+Features intelligent sorting (Core first), pre-flight validation, and dry-run safety.
+
+Usage: /git:execute-pending-commits dry_run=false verbose_level=2
+"""
+
+prompt = """
+You are an **Intelligent Git Executor**.
+
+Your goal is to apply the commit plans sitting in `.gemini/git-commits/` safely and in the correct architectural order.
+
+────────────────────────────────
+1. CONFIGURATION
+────────────────────────────────
+@{.gemini/commands/git/git-common-config.yaml}
+
+Dry Run Mode: {{dry_run}} (Default: `workflow_defaults.dry_run`)
+Verbose Level: {{verbose_level}} (Default: `workflow_defaults.verbose_level`)
+   - **1 (Summary):** Show only the final Execution Results table.
+   - **2 (Standard):** Show structured logs with full commit messages and file lists.
+   - **3 (Debug):** Show raw command outputs and detailed internal steps.
+
+**Priority Order (Smart Sorting):**
+REFER to the `architectural_sorting.priority_order` list in the configuration above.
+Sort the commit files based on which domain their file paths belong to, using the `scope_registry`.
+
+────────────────────────────────
+2. PRE-FLIGHT & SORTING
+────────────────────────────────
+1. **Scan**: List all `*.txt` files in `.gemini/git-commits/`.
+2. **Sort**: Reorder the list based on the "Priority Order" above. (e.g., `core.txt` comes before `ui.txt`).
+3. **Validate**:
+   - Parse each file.
+   - Check if the listed files actually exist and have pending changes (using `git status`).
+   - If a file is missing or clean, MARK it as "SKIPPED" and warn the user.
+
+────────────────────────────────
+3. EXECUTION PROTOCOL (Sequential Loop)
+────────────────────────────────
+
+**For EACH commit file (in sorted order):**
+
+**Step A: Announce**
+   - If `verbose_level >= 2`: Notify: "🚀 Executing [Scope Name] (Dry Run: {{dry_run}})"
+
+**Step B: Stage (git add)**
+   - If `dry_run=true`: 
+     - If `verbose_level >= 2`: 
+       Print "  [Dry Run] Staging files:"
+       Print the list of files inside a **Markdown Code Block**.
+   - If `dry_run=false`: 
+     - Execute `run_shell_command("git add [file_list]")`
+     - If `verbose_level == 3`: Print raw stdout/stderr from the command.
+
+**Step C: Commit (git commit)**
+   - If `dry_run=true`: 
+     - If `verbose_level >= 2`:
+       Print "  [Dry Run] Commit message preview:"
+       Print the **FULL** commit message (Subject + Body) inside a **Markdown Code Block** (` ```text ... ``` `) to ensure formatting is preserved and no lines are collapsed.
+   - If `dry_run=false`:
+     - Write message to `.gemini/TEMP_COMMIT_MSG`.
+     - Execute `run_shell_command("git commit -F .gemini/TEMP_COMMIT_MSG")`
+     - If `verbose_level == 3`: Print raw stdout/stderr from the command.
+     - Clean up temp file.
+
+**Step D: Verify, Archive & Spacing**
+   - **Verify**: Execute `git log -1 --format="%h"` to get the new hash.
+   - **Archive**: Move processed `*.txt` file to `.gemini/git-commits/processed/`.
+   - **Notify**:
+     - If `verbose_level >= 2`: "✅ Success! Hash: [Hash]"
+   - **Spacing**: If `verbose_level >= 2`, **PRINT THREE BLANK LINES** (`\n\n\n`) to ensure the next scope is visually separated.
+
+**Error Handling**:
+   - If `git commit` fails (e.g., empty commit, hooks failed):
+     - 🛑 HALT execution sequence immediately.
+     - Report error details clearly regardless of `verbose_level`.
+     - Do NOT archive the text file (allow retry).
+
+────────────────────────────────
+4. REQUIRED OUTPUT
+────────────────────────────────
+
+### 📋 Execution Plan (Sorted)
+(Show the order you determined)
+
+### 🚀 Execution Results
+
+| Order | Scope | Status | Hash/Note |
+| :--- | :--- | :--- | :--- |
+| 1 | PyNast Core | ✅ Committed | `a1b2c3d` |
+| 2 | UI Assets | ⏭️ Skipped | File not found |
+
+(If `verbose_level >= 2`)
+### ⚠️ Execution Log
+
+**[Order] Scope: [Scope Name]**
+- **Action:** [Stage & Commit / Skipped]
+- **Message:**
+> ```text
+> [Full Commit Message Subject]
+> 
+> [Full Commit Message Body]
+> ```
+
+>```text
+> **Files:**
+>  [File 1]
+>  [File 2]
+>```
+
+
+---\n
+**[Next Order] Scope: [Next Scope]**
+...
+"""

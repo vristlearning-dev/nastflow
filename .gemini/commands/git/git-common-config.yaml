@@ -1,0 +1,141 @@
+# Gemini Git Tool Configuration
+# Single Source of Truth for Git Automation Context
+
+# ==============================================================================
+# 1. GIT CONTEXT (Branches & Refs)
+# ==============================================================================
+git_context:
+  # The central integration branch for cherry-picks and feature merging
+  source_integration_branch: "feat/doc_crud"
+
+  # Branches that are actively being worked on (White-list for scans)
+  active_development_branches:
+    - "pynast_refactor/pynast_core"
+    - "pynast_refactor/PyNastArbiter"
+    - "pynast_refactor/analyze"
+    - "feat/ui_ux"
+    - "pynast_redesign/dispatcher_core"
+    - "pynast_refactor/pynast_main"
+
+  # Branches completely ignored by all tools (Black-list)
+  ignored_branches:
+    - "main"
+    - "master"
+    - "HEAD"
+    - "origin/*"
+    - "backup/*"
+
+  # Branches protected from ANY automated mutation (Safety Lock)
+  protected_branches:
+    - "master"
+    - "main"
+    - "AnalyticaX_Dev"
+    - "analyticaX_V0.02"
+
+# ==============================================================================
+# 2. FILE SYSTEM CONTEXT (Exclusions)
+# ==============================================================================
+file_system:
+  # Paths/Patterns to ignore during file scans, diffs, and sorting.
+  # Synced with .vscode/settings.json and .geminiignore
+  ignored_paths:
+    - ".extra"
+    - ".migration"
+    - ".migration-instances"
+    - ".mypy_cache"
+    - ".pytest_cache"
+    - ".gemini" 
+    - ".git"
+    - "PyNastReFactored"
+    - "**/__pycache__/**"
+    - "*.pyc"
+    - "*.pyo"
+    - "*.pyd"
+    - ".vscode"
+
+# ==============================================================================
+# 3. SCOPE REGISTRY (The Relational Map)
+# ==============================================================================
+# Connects: Scope ID <-> Domain <-> Target Branch <-> Directories
+# This allows tools to answer: "Where does this file belong?", "Which branch owns this folder?"
+scope_registry:
+  
+  core:
+    name: "PyNast Core"
+    domain: "Core"
+    target_branch: "pynast_refactor/pynast_core"
+    paths:
+      - "PyNast/"
+
+  arbiter:
+    name: "PyNast Arbiter"
+    domain: "Arbiter"
+    target_branch: "pynast_refactor/PyNastArbiter"
+    paths:
+      - "PyNastArbiter/"
+
+  backend_app:
+    name: "Backend Application"
+    domain: "Backend_App"
+    target_branch: "pynast_refactor/analyze"
+    paths:
+      - "AnalyticaX/"
+      - "analyze/"
+      - "dataProcessing/"
+      - "agents/"
+      - "api/"
+      - "tests/"
+
+  ui_ux:
+    name: "Frontend UI/UX"
+    domain: "UI_UX"
+    target_branch: "feat/ui_ux"
+    paths:
+      - "static/"
+      - "templates/"
+
+  config_docs:
+    name: "Configuration & Documentation"
+    domain: "Config_Docs"
+    target_branch: "feat/doc_crud" # Defaulting to integration for meta-files
+    paths:
+      - "*.toml"
+      - "*.json"
+      - "*.yaml"
+      - "*.md"
+      - "requirements.txt"
+      - "requirment.txt"
+      - "manage.py"
+      - "fixtures/"
+      - "journal/"
+      - ".scripts/"
+
+# ==============================================================================
+# 4. ARCHITECTURAL SORTING
+# ==============================================================================
+architectural_sorting:
+  # Defines the strict priority order for processing and committing.
+  # Tools should sort files based on the 'domain' field in the scope_registry.
+  priority_order:
+    - "Core"         # Infrastructure first
+    - "Arbiter"      # Service layer second
+    - "Backend_App"  # Application logic third
+    - "UI_UX"        # Frontend fourth
+    - "Config_Docs"  # Meta/Docs last
+
+# ==============================================================================
+# 5. COMMIT CONVENTIONS
+# ==============================================================================
+commit_conventions:
+  version_prefix: "v0.8.2"
+  header_pattern: "[version: {version_prefix}.{increment}] {type}({scope}): {subject}"
+  types: ["feat", "fix", "refactor", "chore", "style", "docs", "perf", "test"]
+  scopes: ["core", "arbiter", "analyze", "ui", "config", "docs", "agents", "api", "dataset"]
+
+# ==============================================================================
+# 6. TOOL DEFAULTS
+# ==============================================================================
+workflow_defaults:
+  scan_limit: 10
+  verbose_level: 2
+  dry_run: true

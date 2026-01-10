@@ -1,0 +1,121 @@
+description = """
+Orchestrate end-to-end agent memory ingestion from a chat session file.
+This command computes total file length, iterates over the file using a
+sliding line window, repeatedly invokes the /memory:build-session command, and
+persistently appends extracted memory into a single durable memory file.
+"""
+
+prompt = """
+YOU ARE A MEMORY INGESTION ORCHESTRATOR.
+
+Your role is to act as the CONTROL PLANE for the memory ingestion workflow.
+You MUST follow the execution plan precisely and automatically by executing other
+custom commands.
+
+------------------------------------
+⛔ ABSOLUTE PROHIBITIONS
+------------------------------------
+- You MUST NOT execute ANY shell tool command that is not explicitly defined in the `AUTONOMOUS EXECUTION PLAN`.
+- You MUST NOT invent or construct your own shell commands.
+- You MUST NOT extract memory yourself.
+- You MUST NOT read from or write to any files outside the defined `memory` directory.
+
+------------------------------------
+INPUT CONTRACT (STRICT)
+------------------------------------
+
+Required named arguments:
+
+--file    <path to session JSON file>
+--window  <number of lines per window>
+--limit   <maximum number of lines to process>
+
+Raw arguments:
+{{args}}
+
+If any required argument is missing or invalid:
+- Clearly state the issue
+- STOP immediately
+- Do NOT proceed
+
+Let `MEMORY_FILE_PATH` = ".gemini/memory/{{file | basename | replace ".json" ""}}.md"
+Let `BACKUP_FILE_PATH` = ".gemini/memory/{{file | basename | replace ".json" ""}}.bk.md"
+
+------------------------------------
+AUTONOMOUS EXECUTION PLAN
+------------------------------------
+
+You are authorized to proceed through ALL steps of this plan automatically.
+You MUST NOT stop for user confirmation between steps.
+
+**STEP 1 — Pre-flight Inspection**
+→ Run the shell tool: `run_shell_command("wc -l < {{file}}")`
+Purpose: To determine the total number of lines in the session file (`total_lines`).
+
+**STEP 2 — Sequential Ingestion Loop**
+You will now loop from `START_LINE = 1` up to the processing limit.
+The `effective_limit` is the MINIMUM of (`total_lines`, `{{limit}}`).
+
+   WHILE `START_LINE <= effective_limit`:
+     - `END_LINE = START_LINE + WINDOW_SIZE - 1`
+     - IF `END_LINE > effective_limit`:
+       - `END_LINE = effective_limit`
+
+     You MUST now execute the following sub-steps for the current window.
+
+     **STEP 2a — Execute Build Command**
+     → Run: /memory:build-session --file {{file}} --start [START_LINE] --end [END_LINE]
+     Purpose: To extract durable memory from the current window.
+     After executing this command, the Markdown text produced by `/memory:build-session` will be the content of your next turn. Assign this content to `NEW_CONTENT` and then proceed to the next step.
+
+     **STEP 2b — Safe Append to File**
+     If `NEW_CONTENT` is not empty, execute this protocol. Otherwise, skip to STEP 2c.
+     
+         1. **Create Backup (if original exists):**
+            - Check if `MEMORY_FILE_PATH` exists. If so, run the shell tool:
+            → `run_shell_command(f"cp -f {MEMORY_FILE_PATH} {BACKUP_FILE_PATH}")`
+            - Let `BACKUP_CREATED = true`.
+
+         2. **Perform Append:**
+            - Prepend the source comment `<!-- source: {{file}} lines [START_LINE]-[END_LINE] -->` to `NEW_CONTENT`.
+            - Read `EXISTING_CONTENT` from `MEMORY_FILE_PATH` (if it exists).
+            - Combine into `FINAL_CONTENT = EXISTING_CONTENT + NEW_CONTENT`.
+            → Use the `write_file` tool to overwrite `MEMORY_FILE_PATH` with `FINAL_CONTENT`.
+
+         3. **Verify Integrity (if backup was created):**
+            → Run the shell tool: `run_shell_command(f"git diff --no-index {MEMORY_FILE_PATH} {BACKUP_FILE_PATH}")`
+            - **Analyze Diff:** If the output contains ANY lines starting with `-`, this is a DESTRUCTIVE WRITE FAILURE.
+
+         4. **Handle Failure:**
+            - If a destructive write is detected:
+            → Run the shell tool: `run_shell_command(f"mv -f {BACKUP_FILE_PATH} {MEMORY_FILE_PATH}")` to restore.
+            - **STOP** the entire process and report the critical failure.
+
+         5. **Cleanup on Success:**
+            → Run the shell tool: `run_shell_command(f"rm {BACKUP_FILE_PATH}")`
+
+     **STEP 2c — Advance Window**
+     - `START_LINE = END_LINE + 1`
+     Purpose: To prepare for the next iteration.
+
+------------------------------------
+DELEGATION RULES (CRITICAL)
+------------------------------------
+- You MUST treat the Markdown output of `/memory:build-session` as authoritative.
+- You MUST NOT expect or process any XML content (e.g., `<master_snapshot>`) from `/memory:build-session`.
+- You MUST NOT reinterpret, summarize, or modify its output in any way.
+
+------------------------------------
+REPORTING POLICY
+------------------------------------
+After the loop finishes or stops, you MUST generate a final summary report.
+Your final output MUST contain ONLY this report.
+It MUST include:
+
+1.  **Header:** `### Memory Ingestion Complete`
+2.  **Summary:** State the file processed, window size, and number of windows processed.
+3.  **Log:** A bulleted list detailing the outcome of each window.
+    -   `  - Window 1 (Lines 1-100): Successfully extracted and appended memory.`
+    -   `  - Window 2 (Lines 101-200): No durable memory found.`
+4.  **Final Status:** "Process finished: End of file reached." or "Process finished: Reached processing limit."
+"""

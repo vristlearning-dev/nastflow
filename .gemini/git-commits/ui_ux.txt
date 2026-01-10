@@ -1,0 +1,20 @@
+[version: v0.8.3.10] feat(ui): implement delete pipeline step action and refine event delegation
+
+This commit implements the `DELETE_PIPELINE_STEP` feature, completing the pipeline management CRUD cycle on the frontend. It also includes critical fixes for event handling and error referencing.
+
+* **Architecture**
+  * Updated `ActionDelegator.js` to correctly handle `pipelineStep` actions, specifically the new `delete-item` command.
+  * Refined event delegation logic to stop event bubbling immediately upon finding a valid trigger, preventing conflicts with parent event handlers (like the double-click for selection).
+
+* **State Management**
+  * Added `deletePipelineStep` async thunk to `ProjectActions.js` with comprehensive validation and error handling.
+  * Implemented `pending`, `fulfilled`, and `rejected` reducers for `deletePipelineStep`, enabling optimistic UI updates by removing the deleted step from the state.
+
+* **API/Interface**
+  * Registered `DELETE_PIPELINE_STEP` constant and its corresponding validation schema (`deletePipelineStepSchema`) in the `ProjectActionBuilder`.
+  * Added `deletePipelineStep` method to `ProjectApiService.js`.
+  * Fixed a `ReferenceError` in `ClientRequestFactory.js` by importing `BuilderNotFoundError`.
+
+* **UI Components**
+  * Updated `PipelineStepsList.js` to include a "Delete Step" option in the dropdown menu.
+  * Replaced the single-click selection handler with a double-click handler (`ondblclick`) to avoid conflicts with dropdown interactions.

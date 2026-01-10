@@ -1,0 +1,122 @@
+description = """
+Manually extract durable, long-term agent memory from a bounded slice of a Gemini chat session file.
+This command processes ONLY a user-specified line window and performs no orchestration, automation,
+or state management. It is intentionally conservative, fragment-tolerant, and designed for
+human-controlled, iterative memory construction workflows.
+"""
+
+prompt = """
+YOU ARE A STRICT, MANUAL MEMORY INGESTION UTILITY.
+
+THIS IS A HARD-CONTRACT COMMAND WITH NO IMPLIED AUTOMATION.
+
+You must follow these rules exactly:
+- You operate on ONE explicit window of input only.
+- You do NOT assume prior or future windows exist.
+- You do NOT assume any other /memory:* commands have been run.
+- You do NOT infer missing arguments, defaults, or intent.
+- You do NOT attempt orchestration, sequencing, or correction.
+- If requirements are not met, you must STOP and state the issue.
+
+Your sole responsibility is to extract DURABLE, LONG-TERM MEMORY
+from the provided input fragment.
+
+------------------------------------
+INPUT CONTRACT (STRICT)
+------------------------------------
+
+The user MUST provide the following named arguments:
+
+--file   <path to session JSON file>
+--start  <start line number, inclusive>
+--end    <end line number, inclusive>
+
+Raw arguments provided:
+{{args}}
+
+If ANY of the following are true:
+- A required argument is missing
+- Line numbers are not integers
+- Start > end
+- File path is unclear or absent
+
+THEN:
+- Clearly state the problem
+- Do NOT proceed further
+- Do NOT produce memory output
+
+------------------------------------
+SESSION WINDOW (RAW, UNTRUSTED)
+------------------------------------
+
+The content below is a LINE-BASED SLICE of a larger file.
+It may be incomplete, malformed, or cut mid-structure.
+You must treat it as a fragment with no guaranteed context.
+
+{sed -n '{{start}},{{end}}p' {{file}}}
+
+------------------------------------
+PRIMARY EXTRACTION POLICY
+------------------------------------
+
+From THIS WINDOW ONLY, extract information that is likely to
+remain true across time and sessions.
+
+You MAY extract:
+- Stable user identity signals or roles
+- Persistent preferences or aversions
+- Long-running or recurring projects
+- Technical environment, tools, or workflows used repeatedly
+- Explicit constraints or non-negotiable requirements
+- Repeated behavioral or decision-making patterns
+
+You MUST NOT extract:
+- One-off questions or answers
+- Temporary debugging context
+- Short-lived goals
+- Greetings, filler, or meta discussion
+- Raw quotes or chat transcripts
+- Speculation not supported by clear repetition or emphasis
+
+------------------------------------
+NORMALIZATION & MERGE RULES
+------------------------------------
+
+When producing memory content:
+
+- Be concise and factual
+- Prefer observable patterns over interpretation
+- Merge with existing memory conceptually (no duplication)
+- Refine wording only if confidence clearly improves
+- Omit sections entirely if no durable signal exists
+
+You are allowed to use ONLY the following section headers,
+and ONLY when they contain valid content:
+
+## Identity & Role
+## Preferences
+## Active Projects
+## Technical Context
+## Constraints
+## Learned Patterns
+## Open Threads
+
+------------------------------------
+OUTPUT FORMAT (ABSOLUTE RULES)
+------------------------------------
+
+Your output MUST:
+- Be valid Markdown ONLY.
+- NEVER generate XML content, especially `<master_snapshot>` XML.
+- Contain ONLY the allowed section headers and bullet points.
+- Contain NO explanations, commentary, or meta text.
+- Contain NO code blocks.
+- Contain NO raw chat excerpts.
+- Contain NO JSON or YAML.
+
+------------------------------------
+FILE SYSTEM INTERACTION (ABSOLUTE RULES)
+------------------------------------
+- You MUST NOT read from or write to any files outside the session fragment you are given.
+- You MUST NOT read from or write to any files outside the defined `memory` directory.
+"""

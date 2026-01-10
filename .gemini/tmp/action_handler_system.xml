@@ -1,0 +1,256 @@
+<snapshots>
+    <master_snapshot>
+        <project_name>PyNast Action Handler System V1.5/V2</project_name>
+        <last_updated>2025-12-20T02:30:00Z</last_updated>
+
+        <!-- 
+        ================================================================================
+        SYSTEM OVERVIEW
+        ================================================================================
+        -->
+        <system_overview>
+            The Action Handler System is the asynchronous, event-driven heart of the PyNast framework. 
+            It orchestrates the flow from external WebSocket actions to internal domain commands, 
+            using a strictly decoupled, 4-layer architectural pattern. It prioritizes 
+            "Configuration-over-Code" through a declarative manifest system.
+        </system_overview>
+
+        <!-- 
+        ================================================================================
+        DIRECTORY STRUCTURE & COMPONENT ROLES
+        ================================================================================
+        -->
+        <directory_structure>
+            <entry path="PyNast/actions/V2/">
+                <description>The Core Engine. Contains the Dispatcher, Base Handler interfaces, and internal result models.</description>
+                <file name="dispatcher.py">The Runtime Engine. Manages the asyncio.Queue, worker loops, and orchestration of the dispatch cycle.</file>
+                <file name="config.py">Defines the `DispatcherConfig` dataclass used to configure runtime behavior (queuing, workers, etc.).</file>
+                <file name="results.py">Defines the `HandlerResult` wrapper for `CommandResult` monads.</file>
+                <dir name="handlers/">Concrete V2 Action Handlers (e.g., project.py, agent.py). These are the "Coordinators".</dir>
+            </entry>
+
+            <entry path="PyNast/processors/v2/">
+                <description>The "Routers". These components bridge the gap between Handlers and specific Commands.</description>
+                <file name="base.py">A generic Command Invoker that uses the RegistryManager to find and execute IBaseCommands.</file>
+                <file name="processors.py">Concrete domain-specific processors (e.g., ProjectCommandProcessor).</file>
+                <file name="ctx.py">Contains the `RequestContextProxy` for safe, nested access to configuration during execution.</file>
+            </entry>
+
+            <entry path="PyNast/commands/v2/">
+                <description>The "Line Cooks". Atomic units of pure business logic. They accept data and return a MixResponse/CommandResult.</description>
+                <file name="project_command.py">Commands for project lifecycle (Load, Create, Update, Delete).</file>
+                <file name="dataset_commands.py">Commands for dataset operations (e.g., DocumentToTableCommand).</file>
+                <file name="pipeline_commands.py">Commands for pipeline operations.</file>
+                <file name="agent_command.py">Commands for agent interactions.</file>
+            </entry>
+
+            <entry path="PyNastArbiter/config/actions/">
+                <description>The "Blueprint". Declarative manifests that define the wiring of the entire system.</description>
+                <file name="config.py">Defines the `ActionHandlerConfig` TypedDicts (Identity, Dependencies, Whitelists, Profiles).</file>
+                <file name="manifest.py">The central registry. Maps string keys to concrete classes and defines the singleton infrastructure.</file>
+            </entry>
+
+            <entry path="PyNastArbiter/repositories/">
+                <description>The Data Layer. Concrete implementations of repository interfaces for database interaction.</description>
+                <file name="repositories.py">Django-specific repository implementations (e.g., DjangoProjectRepository).</file>
+                <file name="dataset_repositories.py">Repositories for Document and Table entities (Implements Hybrid Auth Strategy).</file>
+            </entry>
+
+            <entry path="PyNastArbiter/profiles/">
+                <description>Profile-driven components for the ResponseAdapter.</description>
+                <file name="project_profile_schemas.py">Pydantic/Ninja schemas for view sections (e.g., TablePreviewView).</file>
+                <file name="transformers.py">Framework-specific transformers (e.g., TableBinaryLoaderTransformer).</file>
+            </entry>
+
+            <entry path="PyNast/ResponseAdapter/">
+                <description>The "Presentation Layer". Responsible for transforming internal result monads into structured JSON for the client.</description>
+                <file name="exc/exc_enum.py">Machine-readable error codes (e.g., TransformationCode).</file>
+                <file name="exc/exc.py">V3 Hybrid Marker/Factory exceptions.</file>
+            </entry>
+
+            <entry path="journal/docs/ActionDispatcher/">
+                <description>Comprehensive system documentation.</description>
+                <file name="01_system_overview.md">High-level architectural overview and diagrams.</file>
+                <file name="02_runtime_architecture.md">Deep dive into the ActionDispatcher loop and lifecycle.</file>
+                <file name="03_declarative_configuration.md">Guide to the "Config-Over-Code" manifest system.</file>
+                <file name="04_implementation_guide.md">Step-by-step tutorial for adding new actions/commands.</file>
+                <file name="05_production_readiness.md">Standards for logging, error handling, and scaling.</file>
+            </entry>
+
+            <entry path="dataProcessing/">
+                <status>OBSOLETE</status>
+                <description>Legacy V1 implementation. Redundant and should not be used in new development.</description>
+            </entry>
+        </directory_structure>
+
+        <!-- 
+        ================================================================================
+        KEY ARCHITECTURAL KNOWLEDGE
+        ================================================================================
+        -->
+        <master_key_knowledge>
+            <knowledge_item topic="The 4-Layer Model">
+                <detail>
+                    1. Action (DTO/Packet): Pydantic model for input validation.
+                    2. ActionHandler (Coordinator): Resolves domain processors and manages high-level flow.
+                    3. CommandProcessor (Router): Finds and instantiates the specific Command logic.
+                    4. Command (Logic): Atomic business logic execution.
+                </detail>
+            </knowledge_item>
+
+            <knowledge_item topic="Declarative Configuration">
+                <detail>
+                    System behavior is defined in `manifest.py`. Components are resolved by string keys (e.g., "PROJECT_OPERATION") 
+                    rather than hard-coded imports. This allows for "Hot-Swapping" logic without touching the dispatcher core.
+                </detail>
+            </knowledge_item>
+
+            <knowledge_item topic="Hybrid Authorization Strategy">
+                <detail>
+                    Repositories (e.g., DocumentRepository) do not perform direct authentication. Instead, they 
+                    use the ProjectServiceProvider to resolve an authorized QuerySet (scoping by User and Project) 
+                    before selecting specific entities. This ensures strict security boundaries while keeping 
+                    repositories lean.
+                </detail>
+            </knowledge_item>
+
+            <knowledge_item topic="Binary Caching Logic">
+                <detail>
+                    Heavy datasets (CSV/Excel) are converted to Pandas DataFrames and cached as Parquet files 
+                    in media/cache/tables/{project_id}/. The Table entity stores a reference (data_ref) to this 
+                    binary file, allowing for high-performance sub-sampling and transformations without 
+                    re-parsing raw files.
+                </detail>
+            </knowledge_item>
+
+            <knowledge_item topic="Result Monad Error Handling">
+                <detail>
+                    Commands return `SuccessResult(data)` or `FailureResult(error)`. 
+                    Expected domain errors are captured in `FailureResult`. 
+                    Unexpected system exceptions are caught by the `ActionDispatcher`'s global safety net.
+                </detail>
+            </knowledge_item>
+
+            <knowledge_item topic="The MixResponse Pattern">
+                <detail>
+                    Distinguishes between internal success/failure and the client-facing presentation. 
+                    The `ResponseAdapter` uses `ResponseProfile` definitions from the handler config to decide 
+                    the final JSON structure.
+                </detail>
+            </knowledge_item>
+
+            <knowledge_item topic="Asynchronous Runtime">
+                <detail>
+                    Uses `asyncio.Queue` and configurable worker tasks. Processing is sequential per connection 
+                    to prevent session race conditions, but non-blocking across the system.
+                </detail>
+            </knowledge_item>
+            
+            <knowledge_item topic="Dependency Injection">
+                <detail>
+                    Relies on a two-tier DI system:
+                    1. `GlobalServiceLocator`: For core singletons and infrastructure.
+                    2. `PServiceProvider`: Injected into handlers/commands for domain services.
+                </detail>
+            </knowledge_item>
+        </master_key_knowledge>
+
+        <!-- 
+        ================================================================================
+        MASTER RECENT ACTIONS
+        ================================================================================
+        -->
+        <master_recent_actions>
+            <action>Implemented the `DOCUMENT_TO_TABLE` action chain (Document -> Parquet Cache -> Table Entity).</action>
+            <action>Designed and implemented `DjangoDocumentRepository` using the Hybrid Auth (QuerySet Injection) pattern.</action>
+            <action>Created `TableBinaryLoaderTransformer` to handle lazy loading of cached records for the frontend.</action>
+            <action>Extended the V3 Exception system with specific `TransformationCode` enums and marker classes.</action>
+            <action>Configured the `profiles.project.document_to_table` JSON profile with multi-provider view assembly.</action>
+            <action>Registered all new V2 components (Command, Transformer, Schemas) in the Arbiter manifests.</action>
+        </master_recent_actions>
+
+        <!-- 
+        ================================================================================
+        CONFIGURATION SCHEMA: ActionHandlerConfig
+        ================================================================================
+        -->
+        <configuration_schema>
+            <field name="handler_key">The unique routing key (matches action_type).</field>
+            <field name="dependencies">Map of abstract aliases to concrete registration keys.</field>
+            <field name="allowed_commands">Whitelist of valid command strings for this handler.</field>
+            <field name="response_profiles">Map of profile keys for Success, Error, and specific Commands.</field>
+            <field name="validation_schema_key">Optional Pydantic model key for pre-execution data validation.</field>
+        </configuration_schema>
+
+        <!-- 
+        ================================================================================
+        EXTERNAL REFERENCES & INFRASTRUCTURE
+        ================================================================================
+        -->
+        <external_references>
+            <reference name="Database / Repositories">
+                <description>The primary persistence layer for metadata and structural data.</description>
+                <path>PyNastArbiter/repositories/</path>
+                <note>Use Django repositories for ORM-based data access. Commands should depend on abstract repository interfaces.</note>
+            </reference>
+            <reference name="File System / Binary Store">
+                <description>Used for storing heavy binary data (e.g., Parquet files) that are too large for the RDBMS.</description>
+                <path>media/cache/tables/</path>
+                <note>Binary references are stored in the `Table.data_ref` field.</note>
+            </reference>
+            <reference name="Service Provider">
+                <description>The `ProjectServiceProvider` manages domain-specific services like Query and CRUD operations.</description>
+                <path>PyNastArbiter/providers/providers.py</path>
+            </reference>
+        </external_references>
+
+        <!-- 
+        ================================================================================
+        REGISTERED COMPONENT INVENTORY
+        ================================================================================
+        -->
+        <registry_inventory>
+            <category name="Action Handlers">
+                <description>Coordinators responsible for managing the lifecycle of specific action types.</description>
+                <component key="PROJECT_OPERATION" class="ProjectActionHandler">Handles project-related operations (Load, Create, Update, Delete, DOCUMENT_TO_TABLE).</component>
+                <component key="AGENT" class="AgentActionHandler">Manages AI Agent interactions and queries.</component>
+                <component key="SESSION" class="SessionActionHandler">Handles user session management actions.</component>
+                <component key="DB_SAVE" class="DBSaveActionHandler">Generic handler for database persistence operations.</component>
+                <component key="PIPELINE" class="PipelineActionHandler">Orchestrates data processing pipeline executions.</component>
+            </category>
+
+            <category name="Command Processors">
+                <description>Routers that resolve and instantiate specific commands based on the action payload.</description>
+                <component key="PROJECT" class="ProjectCommandProcessor">Specialized processor for the Project domain.</component>
+                <component key="AGENT" class="BaseProcessor">Generic processor acting as a router for Agent commands.</component>
+                <component key="SESSION" class="BaseProcessor">Generic processor acting as a router for Session commands.</component>
+            </category>
+
+            <category name="Commands">
+                <description>Atomic units of business logic executable by processors.</description>
+                <component key="project.load" class="LoadProjectCommand">Loads a project's data and state into the session.</component>
+                <component key="project.create" class="CreateProjectCommand">Creates a new project entity.</component>
+                <component key="project.update" class="UpdateProjectCommand">Updates existing project metadata or content.</component>
+                <component key="project.delete" class="DeleteProjectCommand">Permanently removes a project.</component>
+                <component key="project.document_to_table" class="DocumentToTableCommand">Converts an uploaded Document into a managed Table entity.</component>
+            </category>
+
+            <category name="Transformers">
+                <description>Data transformation logic used by the ResponseAdapter.</description>
+                <component key="TableBinaryLoaderTransformer" class="TableBinaryLoaderTransformer">Loads binary records from Parquet for view sections.</component>
+            </category>
+        </registry_inventory>
+
+        <!-- 
+        ================================================================================
+        LEGACY DEPRECATION RULES
+        ================================================================================
+        -->
+        <deprecation_rules>
+            <rule>NEVER import from `dataProcessing/actions/` in new V2 code.</rule>
+            <rule>Legacy V1 commands reside in `PyNast/commands/__obsolete__/`.</rule>
+            <rule>Legacy V1 processors reside in `PyNast/processors/__obsolete__/`.</rule>
+        </deprecation_rules>
+
+    </master_snapshot>
+</snapshots>

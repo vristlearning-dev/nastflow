@@ -1,0 +1,353 @@
+{
+  "$id": "https://example.com/schemas/step.dataquality.json",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Pandas DataFrame Data Quality Operation",
+  "description": "A step that involves a data quality operation, such as handling missing data, removing duplicates, replacing values, or changing data types. This schema uses a hybrid approach, providing strict validation for common quality methods and a generic fallback for others.",
+  "type": "object",
+  "properties": {
+    "step_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Unique identifier for this processing step."
+    },
+    "description": {
+      "type": "string",
+      "description": "A human-readable description of what this step does."
+    },
+    "operation_family": {
+      "description": "The family of operation, fixed to 'DataQuality' for this schema.",
+      "type": "string",
+      "const": "DataQuality"
+    },
+    "method": {
+      "description": "The specific pandas data quality method to be executed.",
+      "type": "string",
+      "enum": ["dropna", "fillna", "drop_duplicates", "replace", "astype", "interpolate"]
+    },
+    "parameters": {
+      "description": "Parameters for the selected data quality method. The structure is conditional based on the 'method' value.",
+      "oneOf": [
+        {
+          "if": {
+            "properties": {
+              "method": {
+                "const": "dropna"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/DropnaParameters"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "method": {
+                "const": "fillna"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/FillnaParameters"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "method": {
+                "const": "drop_duplicates"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/DropDuplicatesParameters"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "method": {
+                "const": "replace"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/ReplaceParameters"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "method": {
+                "const": "astype"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/AsTypeParameters"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "method": {
+                "const": "interpolate"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/GenericMethodParameters"
+          }
+        }
+      ]
+    },
+    "outputs": {
+      "type": "array",
+      "description": "A list of dataframes produced by this step. For DataQuality, this is typically one.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The unique identifier for the output dataframe."
+          },
+          "description": {
+            "type": "string",
+            "description": "A description of this specific output."
+          }
+        },
+        "required": ["id"]
+      }
+    }
+  },
+  "required": ["step_id", "operation_family", "method", "parameters"],
+  "$defs": {
+    "CommonParamDefinitions": {
+      "definitions": {
+        "ColumnName": {
+          "type": "string",
+          "minLength": 1
+        },
+        "ListOfColumnNames": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CommonParamDefinitions/definitions/ColumnName"
+          }
+        },
+        "SingleOrListOfColumnNames": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/CommonParamDefinitions/definitions/ColumnName"
+            },
+            {
+              "$ref": "#/$defs/CommonParamDefinitions/definitions/ListOfColumnNames"
+            }
+          ]
+        },
+        "Axis": {
+          "oneOf": [
+            {
+              "type": "string",
+              "enum": ["index", "columns"]
+            },
+            {
+              "type": "integer",
+              "enum": [0, 1]
+            }
+          ]
+        },
+        "Inplace": {
+          "type": "boolean"
+        },
+        "Boolean": {
+          "type": "boolean"
+        },
+        "Integer": {
+          "type": "integer"
+        },
+        "Dtype": {
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "patternProperties": {
+                "^[a-zA-Z0-9_]+$": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        }
+      }
+    },
+    "DropnaParameters": {
+      "type": "object",
+      "properties": {
+        "axis": {
+          "$ref": "#/$defs/CommonParamDefinitions/definitions/Axis"
+        },
+        "how": {
+          "type": "string",
+          "enum": ["any", "all"]
+        },
+        "thresh": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "subset": {
+          "$ref": "#/$defs/CommonParamDefinitions/definitions/SingleOrListOfColumnNames"
+        },
+        "inplace": {
+          "$ref": "#/$defs/CommonParamDefinitions/definitions/Inplace"
+        }
+      },
+      "additionalProperties": false
+    },
+    "FillnaParameters": {
+      "type": "object",
+      "properties": {
+        "value": {
+          "oneOf": [
+            {
+              "type": ["string", "number", "boolean"]
+            },
+            {
+              "type": "object",
+              "additionalProperties": {
+                "type": ["string", "number", "boolean", "null"]
+              }
+            }
+          ]
+        },
+        "method": {
+          "type": "string",
+          "enum": ["backfill", "bfill", "pad", "ffill"]
+        },
+        "axis": {
+          "$ref": "#/$defs/CommonParamDefinitions/definitions/Axis"
+        },
+        "inplace": {
+          "$ref": "#/$defs/CommonParamDefinitions/definitions/Inplace"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "DropDuplicatesParameters": {
+      "type": "object",
+      "properties": {
+        "subset": {
+          "$ref": "#/$defs/CommonParamDefinitions/definitions/SingleOrListOfColumnNames"
+        },
+        "keep": {
+          "oneOf": [
+            {
+              "type": "string",
+              "enum": ["first", "last"]
+            },
+            {
+              "type": "boolean",
+              "const": false
+            }
+          ]
+        },
+        "inplace": {
+          "$ref": "#/$defs/CommonParamDefinitions/definitions/Inplace"
+        },
+        "ignore_index": {
+          "$ref": "#/$defs/CommonParamDefinitions/definitions/Boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "ReplaceParameters": {
+      "type": "object",
+      "properties": {
+        "to_replace": {
+          "oneOf": [
+            {
+              "type": ["string", "number", "boolean"]
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": ["string", "number", "boolean"]
+              }
+            },
+            {
+              "type": "object"
+            }
+          ]
+        },
+        "value": {
+          "oneOf": [
+            {
+              "type": ["string", "number", "boolean"]
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": ["string", "number", "boolean"]
+              }
+            },
+            {
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "inplace": {
+          "$ref": "#/$defs/CommonParamDefinitions/definitions/Inplace"
+        },
+        "limit": {
+          "$ref": "#/$defs/CommonParamDefinitions/definitions/Integer"
+        },
+        "regex": {
+          "$ref": "#/$defs/CommonParamDefinitions/definitions/Boolean"
+        },
+        "method": {
+          "type": "string",
+          "enum": ["pad", "ffill", "bfill", "backfill"]
+        }
+      },
+      "required": ["to_replace"],
+      "additionalProperties": false
+    },
+    "AsTypeParameters": {
+      "type": "object",
+      "properties": {
+        "dtype": {
+          "$ref": "#/$defs/CommonParamDefinitions/definitions/Dtype"
+        },
+        "copy": {
+          "$ref": "#/$defs/CommonParamDefinitions/definitions/Boolean"
+        },
+        "errors": {
+          "type": "string",
+          "enum": ["raise", "ignore"]
+        }
+      },
+      "required": ["dtype"],
+      "additionalProperties": false
+    },
+    "GenericMethodParameters": {
+      "type": "object",
+      "description": "Parameters for a less common data quality method (e.g., 'interpolate'). Arguments are method-specific. Please refer to the official pandas documentation for the exact arguments of the specified method. Common arguments for methods in this category include 'method', 'axis', 'limit', 'inplace', 'limit_direction'.",
+      "properties": {},
+      "patternProperties": {
+        "^[a-zA-Z_][a-zA-Z0-9_]*$": {
+          "type": ["string", "number", "boolean", "array", "object", "null"]
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

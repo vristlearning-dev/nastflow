@@ -1,0 +1,508 @@
+{
+  "$id": "https://example.com/schemas/step.datareshape.json",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "DataReshape Step Schema",
+  "description": "A single, comprehensive schema for a pandas DataFrame data reshaping operation step. It covers sorting, pivoting, stacking, and joining/concatenating DataFrames.",
+  "type": "object",
+  "properties": {
+    "operation_family": {
+      "description": "The family of the operation, fixed to 'DataReshape'.",
+      "type": "string",
+      "const": "DataReshape"
+    },
+    "method": {
+      "description": "The specific pandas method to be executed for reshaping the data.",
+      "type": "string",
+      "enum": [
+        "sort_values",
+        "sort_index",
+        "rank",
+        "pivot",
+        "pivot_table",
+        "melt",
+        "stack",
+        "unstack",
+        "merge",
+        "join",
+        "concat",
+        "append"
+      ]
+    },
+    "parameters": {
+      "description": "A container for the parameters of the selected method. The structure of this object is dynamically validated based on the 'method' property.",
+      "type": "object",
+      "oneOf": [
+        {
+          "if": {
+            "properties": {
+              "method": {
+                "const": "sort_values"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/SortValuesParams"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "method": {
+                "const": "sort_index"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/SortIndexParams"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "method": {
+                "const": "pivot_table"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/PivotTableParams"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "method": {
+                "const": "melt"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/MeltParams"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "method": {
+                "const": "merge"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/MergeParams"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "method": {
+                "const": "concat"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/ConcatParams"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "method": {
+                "enum": ["rank", "pivot", "stack", "unstack", "join", "append"]
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/GenericReshapeParameters"
+          }
+        }
+      ]
+    },
+    "source": {
+      "description": "The name of the source pandas DataFrame to be used for the operation.",
+      "type": "string"
+    },
+    "destination": {
+      "description": "The name of the destination DataFrame where the result will be stored. Can be the same as source for in-place operations.",
+      "type": "string"
+    },
+    "description": {
+      "description": "A user-provided description of what this specific data reshaping step accomplishes.",
+      "type": "string"
+    }
+  },
+  "required": ["operation_family", "method", "source", "destination"],
+  "$defs": {
+    "CommonParamDefinitions": {
+      "ColumnName": {
+        "type": "string",
+        "minLength": 1
+      },
+      "ListOfColumnNames": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "minItems": 1
+      },
+      "Axis": {
+        "oneOf": [
+          {
+            "type": "integer",
+            "enum": [0, 1]
+          },
+          {
+            "type": "string",
+            "enum": ["index", "columns"]
+          }
+        ]
+      },
+      "Boolean": {
+        "type": "boolean"
+      },
+      "DataFrameName": {
+        "type": "string",
+        "minLength": 1
+      },
+      "ListOfDataFrameNames": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1
+        },
+        "minItems": 1
+      },
+      "Integer": {
+        "type": "integer"
+      }
+    },
+    "SortValuesParams": {
+      "type": "object",
+      "description": "Parameters for the pandas 'sort_values' method.",
+      "properties": {
+        "by": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/CommonParamDefinitions/ColumnName"
+            },
+            {
+              "$ref": "#/$defs/CommonParamDefinitions/ListOfColumnNames"
+            }
+          ]
+        },
+        "axis": {
+          "$ref": "#/$defs/CommonParamDefinitions/Axis"
+        },
+        "ascending": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/CommonParamDefinitions/Boolean"
+            },
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/CommonParamDefinitions/Boolean"
+              }
+            }
+          ]
+        },
+        "inplace": {
+          "$ref": "#/$defs/CommonParamDefinitions/Boolean"
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["quicksort", "mergesort", "heapsort", "stable"]
+        },
+        "na_position": {
+          "type": "string",
+          "enum": ["first", "last"]
+        }
+      },
+      "required": ["by"],
+      "additionalProperties": false
+    },
+    "SortIndexParams": {
+      "type": "object",
+      "description": "Parameters for the pandas 'sort_index' method.",
+      "properties": {
+        "axis": {
+          "$ref": "#/$defs/CommonParamDefinitions/Axis"
+        },
+        "level": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/CommonParamDefinitions/Integer"
+            },
+            {
+              "$ref": "#/$defs/CommonParamDefinitions/ColumnName"
+            },
+            {
+              "type": "array",
+              "items": {
+                "oneOf": [
+                  {
+                    "$ref": "#/$defs/CommonParamDefinitions/Integer"
+                  },
+                  {
+                    "$ref": "#/$defs/CommonParamDefinitions/ColumnName"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "ascending": {
+          "$ref": "#/$defs/CommonParamDefinitions/Boolean"
+        },
+        "inplace": {
+          "$ref": "#/$defs/CommonParamDefinitions/Boolean"
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["quicksort", "mergesort", "heapsort", "stable"]
+        },
+        "na_position": {
+          "type": "string",
+          "enum": ["first", "last"]
+        }
+      },
+      "additionalProperties": false
+    },
+    "PivotTableParams": {
+      "type": "object",
+      "description": "Parameters for the pandas 'pivot_table' method.",
+      "properties": {
+        "values": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/CommonParamDefinitions/ColumnName"
+            },
+            {
+              "$ref": "#/$defs/CommonParamDefinitions/ListOfColumnNames"
+            }
+          ]
+        },
+        "index": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/CommonParamDefinitions/ColumnName"
+            },
+            {
+              "$ref": "#/$defs/CommonParamDefinitions/ListOfColumnNames"
+            }
+          ]
+        },
+        "columns": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/CommonParamDefinitions/ColumnName"
+            },
+            {
+              "$ref": "#/$defs/CommonParamDefinitions/ListOfColumnNames"
+            }
+          ]
+        },
+        "aggfunc": {
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            {
+              "type": "object"
+            }
+          ]
+        },
+        "fill_value": {},
+        "margins": {
+          "$ref": "#/$defs/CommonParamDefinitions/Boolean"
+        },
+        "dropna": {
+          "$ref": "#/$defs/CommonParamDefinitions/Boolean"
+        },
+        "margins_name": {
+          "type": "string"
+        }
+      },
+      "required": ["columns"],
+      "additionalProperties": false
+    },
+    "MeltParams": {
+      "type": "object",
+      "description": "Parameters for the pandas 'melt' method.",
+      "properties": {
+        "id_vars": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/CommonParamDefinitions/ColumnName"
+            },
+            {
+              "$ref": "#/$defs/CommonParamDefinitions/ListOfColumnNames"
+            }
+          ]
+        },
+        "value_vars": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/CommonParamDefinitions/ColumnName"
+            },
+            {
+              "$ref": "#/$defs/CommonParamDefinitions/ListOfColumnNames"
+            }
+          ]
+        },
+        "var_name": {
+          "type": "string"
+        },
+        "value_name": {
+          "type": "string"
+        },
+        "ignore_index": {
+          "$ref": "#/$defs/CommonParamDefinitions/Boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "MergeParams": {
+      "type": "object",
+      "description": "Parameters for the pandas 'merge' method.",
+      "properties": {
+        "right": {
+          "$ref": "#/$defs/CommonParamDefinitions/DataFrameName"
+        },
+        "how": {
+          "type": "string",
+          "enum": ["left", "right", "outer", "inner", "cross"]
+        },
+        "on": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/CommonParamDefinitions/ColumnName"
+            },
+            {
+              "$ref": "#/$defs/CommonParamDefinitions/ListOfColumnNames"
+            }
+          ]
+        },
+        "left_on": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/CommonParamDefinitions/ColumnName"
+            },
+            {
+              "$ref": "#/$defs/CommonParamDefinitions/ListOfColumnNames"
+            }
+          ]
+        },
+        "right_on": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/CommonParamDefinitions/ColumnName"
+            },
+            {
+              "$ref": "#/$defs/CommonParamDefinitions/ListOfColumnNames"
+            }
+          ]
+        },
+        "left_index": {
+          "$ref": "#/$defs/CommonParamDefinitions/Boolean"
+        },
+        "right_index": {
+          "$ref": "#/$defs/CommonParamDefinitions/Boolean"
+        },
+        "sort": {
+          "$ref": "#/$defs/CommonParamDefinitions/Boolean"
+        },
+        "suffixes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "indicator": {
+          "$ref": "#/$defs/CommonParamDefinitions/Boolean"
+        },
+        "validate": {
+          "type": "string",
+          "enum": ["one_to_one", "one_to_many", "many_to_one", "many_to_many"]
+        }
+      },
+      "required": ["right"],
+      "additionalProperties": false
+    },
+    "ConcatParams": {
+      "type": "object",
+      "description": "Parameters for the pandas 'concat' function.",
+      "properties": {
+        "objs": {
+          "$ref": "#/$defs/CommonParamDefinitions/ListOfDataFrameNames"
+        },
+        "axis": {
+          "$ref": "#/$defs/CommonParamDefinitions/Axis"
+        },
+        "join": {
+          "type": "string",
+          "enum": ["inner", "outer"]
+        },
+        "ignore_index": {
+          "$ref": "#/$defs/CommonParamDefinitions/Boolean"
+        },
+        "keys": {
+          "type": "array"
+        },
+        "names": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "verify_integrity": {
+          "$ref": "#/$defs/CommonParamDefinitions/Boolean"
+        },
+        "sort": {
+          "$ref": "#/$defs/CommonParamDefinitions/Boolean"
+        }
+      },
+      "required": ["objs"],
+      "additionalProperties": false
+    },
+    "GenericReshapeParameters": {
+      "type": "object",
+      "description": "Provide method-specific parameters. Refer to the pandas documentation for the selected method ('rank', 'pivot', 'stack', 'unstack', 'join', or 'append'). Common parameters for these methods include 'axis', 'level', 'inplace', 'fill_value', 'dropna', and 'sort'.",
+      "properties": {
+        "axis": {
+          "description": "A common parameter, but its type and value depend on the method. See documentation."
+        },
+        "level": {
+          "description": "A common parameter, but its type and value depend on the method. See documentation."
+        },
+        "inplace": {
+          "description": "A common parameter, but its type and value depend on the method. See documentation."
+        },
+        "fill_value": {
+          "description": "A common parameter, but its type and value depend on the method. See documentation."
+        },
+        "dropna": {
+          "description": "A common parameter, but its type and value depend on the method. See documentation."
+        },
+        "sort": {
+          "description": "A common parameter, but its type and value depend on the method. See documentation."
+        }
+      },
+      "patternProperties": {
+        "^[a-zA-Z_][a-zA-Z0-9_]*$": {
+          "description": "Any valid pandas argument name.",
+          "type": ["string", "number", "boolean", "array", "object", "null"]
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

@@ -1,0 +1,36 @@
+description = """
+Construct a hypothesis-level cherry-pick relationship graph based on prior
+baseline and scan outputs. No git commands are executed here.
+"""
+
+prompt = """
+@{.gemini/commands/git/git-common-config.yaml}
+
+You are building a PHASE-1 cherry-pick hypothesis graph.
+
+Context already established:
+- Baseline from /git:cherrypick-baseline
+- Per-branch candidates from /git:cherrypick-scan
+
+Your task:
+- Build a directed graph from `git_context.source_integration_branch` to the target branches defined in the `scope_registry`.
+- Map candidate commits to branches
+- Highlight confidence and ambiguity
+
+REQUIRED OUTPUT STRUCTURE:
+
+1. Execution Log
+   - Log the graph construction process.
+   - explicitly state: "STEP: Graph Construction"
+   - explicitly state: "INSIGHT: [Observations about dependencies or conflicts]"
+   - explicitly state: "NEXT: Authoritative Verification"
+
+2. Summary
+3. Candidate Commit Map
+4. ASCII Commit Graph
+5. Confidence Notes
+
+Do NOT execute git commands.
+Do NOT verify content.
+This output feeds /git:auto-cherrypick-audit.
+"""

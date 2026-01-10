@@ -1,0 +1,75 @@
+<master_snapshot>
+    <project_name>Refactor Analyze App Project CRUD Operations</project_name>
+    <last_updated>2025-12-13T19:00:00Z</last_updated>
+
+    <master_goal_list>
+        <goal status="IN_PROGRESS">
+            <title>Refactor 'analyze' App Project CRUD Operations</title>
+            <description>Perform a comprehensive refactoring of the project create, delete, update, and display/view/access operations within the 'analyze' application, moving towards a more robust, decoupled, and command-driven architecture.</description>
+        </goal>
+    </master_goal_list>
+
+    <file_system_impact>
+        <analyzed path="analyze/"/>
+        <analyzed path="PyNast/commands/"/>
+        <analyzed path="PyNast/processors/"/>
+        <analyzed path="PyNastArbiter/providers/"/>
+    </file_system_impact>
+
+    <master_key_knowledge>
+        <chronology_marker>Phase 1: Initial Analysis and Dependency Mapping</chronology_marker>
+        <knowledge_item topic="Initial Dependency Graph for 'analyze' CRUD">
+            <detail>This graph maps out the primary modules involved in the project CRUD operations. The refactoring will focus on clarifying the roles of these components and enforcing clean import rules.</detail>
+            <dependency_graph>
+                <module path="analyze/views.py" import_rule="Should be thin. Should delegate all business logic to commands or services and not contain direct data manipulation.">
+                    <description>Handles HTTP requests (GET, POST) for rendering project views and processing forms for create/update operations.</description>
+                </module>
+                <module path="analyze/models.py" import_rule="Core data definition. Should only be imported by repositories, services, or Django-specific components (e.g., forms, admin).">
+                    <description>Defines the Django models for `ProjectDetail` and related database tables.</description>
+                </module>
+                <module path="analyze/services.py" import_rule="Legacy business logic layer. The goal is to refactor logic out of this file into discrete commands.">
+                    <description>Currently holds business logic for project operations. This is a primary candidate for refactoring.</description>
+                </module>
+                <module path="PyNast/commands/v2/project_command.py" import_rule="The target for new, refactored business logic. Should be self-contained and depend on repositories or services via DI.">
+                    <description>The modern, command-pattern based implementation for project operations. This will be the destination for the refactored logic.</description>
+                </module>
+                <module path="PyNast/processors/v2/base.py" import_rule="Acts as a generic command invoker. Should not change frequently.">
+                    <description>The generic processor that invokes commands based on the action dispatch.</description>
+                </module>
+                <module path="PyNastArbiter/providers/providers.py" import_rule="Acts as a DI provider for services. Should be the primary source for service instantiation.">
+                    <description>The `ProjectServiceProvider` is responsible for creating and providing project-related services.</description>
+                </module>
+                 <module path="PyNastArbiter/repositories/repositories.py" import_rule="The data access layer. Should be the only component that directly interacts with Django ORM for project models.">
+                    <description>Contains the `DjangoOperationPipelineRepository` and potentially a new `DjangoProjectRepository` for abstracting database queries.</description>
+                </module>
+            </dependency_graph>
+        </knowledge_item>
+    </master_key_knowledge>
+
+    <master_recent_actions>
+        <action>Initialized new goal and dependency graph for 'analyze' app CRUD refactoring.</action>
+    </master_recent_actions>
+
+    <master_todo_list>
+        <task status="PENDING" phase="Analysis">
+            <title>Analyze `analyze/views.py`</title>
+            <description>Review existing Django views for project CRUD logic and form handling.</description>
+        </task>
+        <task status="PENDING" phase="Analysis">
+            <title>Analyze `analyze/services.py`</title>
+            <description>Deep-dive into the legacy service layer to identify all business logic related to project create, update, and delete operations.</description>
+        </task>
+        <task status="PENDING" phase="Analysis">
+            <title>Analyze V2 Command Structure</title>
+            <description>Review `PyNast/commands/v2/project_command.py` and its integration with the dispatcher to understand the target V2 architecture.</description>
+        </task>
+        <task status="PENDING" phase="Planning">
+            <title>Define Target Architecture</title>
+            <description>Solidify the target architecture for the refactored CRUD operations, likely using a combination of the Command and Repository patterns.</description>
+        </task>
+        <task status="PENDING" phase="Planning">
+            <title>Create Detailed Implementation Plan</title>
+            <description>Author a new, phased plan in the `journal/plans/refactor/` directory detailing the step-by-step migration of logic from the legacy services to the new V2 commands.</description>
+        </task>
+    </master_todo_list>
+</master_snapshot>

@@ -1,0 +1,345 @@
+{
+  "$id": "https://example.com/schemas/step.dataaggregate.json",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Combined DataAggregate Step Schema",
+  "description": "Comprehensive schema for DataAggregate operations, including all method-specific and common parameter definitions.",
+  "allOf": [
+    { "$ref": "step.base.json" },
+    {
+      "properties": {
+        "operation_family": { "const": "DataAggregate" },
+        "method": {
+          "type": "string",
+          "enum": ["groupby", "agg", "aggregate", "rolling", "expanding", "ewm", "corr", "cov", "skew", "kurtosis"]
+        },
+        "parameters": {
+          "type": "object",
+          "description": "All keyword arguments to pass to the method. Specific schemas are used for common methods, while others rely on descriptive comments for LLM guidance.",
+          "oneOf": [
+            {
+              "if": { "properties": { "method": { "const": "groupby" } } },
+              "then": { "$ref": "#/$defs/GroupbyParameters" }
+            },
+            {
+              "if": { "properties": { "method": { "const": "agg" } } },
+              "then": { "$ref": "#/$defs/AggParameters" }
+            },
+            {
+              "if": { "properties": { "method": { "const": "aggregate" } } },
+              "then": { "$ref": "#/$defs/AggregateParameters" }
+            },
+            {
+              "if": { "properties": { "method": { "const": "rolling" } } },
+              "then": { "$ref": "#/$defs/RollingParameters" }
+            },
+            {
+              "if": { "properties": { "method": { "const": "expanding" } } },
+              "then": { "$ref": "#/$defs/ExpandingParameters" }
+            },
+            {
+              "if": { "properties": { "method": { "const": "ewm" } } },
+              "then": { "$ref": "#/$defs/EwmParameters" }
+            },
+            {
+              "then": { "$ref": "#/$defs/GenericMethodParameters" }
+            }
+          ]
+        }
+      },
+      "required": ["method", "parameters"]
+    }
+  ],
+  "$defs": {
+    "BaseSchema": {
+      "$id": "https://example.com/schemas/step.base.json",
+      "title": "Base DataFrame Operation Step",
+      "description": "Shared structure for any pandas-DataFrame operation step",
+      "type": "object",
+      "required": ["operation_family", "method", "parameters"],
+      "properties": {
+        "operation_family": {
+          "type": "string",
+          "description": "High-level group of the operation",
+          "enum": ["DataAccess", "DataTransform", "DataReshape", "DataAggregate", "DataQuality", "DataIO"]
+        },
+        "method": {
+          "type": "string",
+          "description": "The exact pandas method to invoke (e.g. 'loc', 'merge', 'fillna')"
+        },
+        "parameters": {
+          "type": "object",
+          "description": "All keyword arguments to pass to the method",
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": false,
+      "definitions": {
+        "OperationFamily": {
+          "type": "string",
+          "enum": ["DataAccess", "DataTransform", "DataReshape", "DataAggregate", "DataQuality", "DataIO"]
+        },
+        "MethodName": {
+          "type": "string",
+          "description": "One of the pandas method names valid for the given operation family"
+        }
+      }
+    },
+    "CommonParamDefinitions": {
+      "$id": "https://example.com/schemas/common_param_definitions.json",
+      "title": "Common Parameter Definitions",
+      "description": "Reusable definitions for common pandas method parameters",
+      "definitions": {
+        "ColumnName": {
+          "type": "string",
+          "minLength": 1
+        },
+        "ListOfColumnNames": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/CommonParamDefinitions/definitions/ColumnName" },
+          "minItems": 1
+        },
+        "Axis": {
+          "type": ["integer", "string"],
+          "enum": [0, 1, "index", "columns"]
+        },
+        "Dtype": {
+          "type": "string",
+          "enum": ["int64", "float64", "object", "datetime64[ns]", "bool"]
+        }
+      }
+    },
+    "GenericMethodParameters": {
+      "type": "object",
+      "description": "Parameters for methods that do not have a dedicated strict schema. LLM agents should use the comments for guidance.",
+      "patternProperties": {
+        "^[a-zA-Z_][a-zA-Z0-9_]*$": {
+          "type": ["string", "number", "boolean", "array", "object", "null"],
+          "description": "This argument's purpose depends on the specific method. Refer to pandas documentation for details. Examples include 'axis', 'skipna', 'level', 'numeric_only', 'ddof', 'min_periods', 'center', 'win_type', 'on', 'how'. LLM agent: Select appropriate argument names and values based on context and method. Use 'enum' as a hint for common parameters.",
+          "enum": [
+            "axis",
+            "skipna",
+            "level",
+            "numeric_only",
+            "ddof",
+            "min_periods",
+            "center",
+            "win_type",
+            "on",
+            "how",
+            "other_argument_name_hint"
+          ]
+        }
+      },
+      "additionalProperties": true,
+      "properties": {
+        "axis": {
+          "description": "Specify along which axis the operation is performed. Can be 0 or 'index' for rows, 1 or 'columns' for columns. Default is 0 for Series and 1 for DataFrame.",
+          "enum": [0, 1, "index", "columns"]
+        },
+        "skipna": {
+          "type": "boolean",
+          "description": "Exclude NA/null values. If True, skips NA/null values when computing the result. Default is True.",
+          "default": true
+        },
+        "numeric_only": {
+          "type": "boolean",
+          "description": "If True, only include numeric data. Default is False for Series, True for DataFrame.",
+          "default": false
+        }
+      }
+    },
+    "GroupbyParameters": {
+      "title": "Groupby Parameters",
+      "description": "Parameters for the pandas groupby method, optimized for LLM guidance. Only most common arguments are strictly defined.",
+      "type": "object",
+      "properties": {
+        "by": {
+          "oneOf": [
+            { "$ref": "#/$defs/CommonParamDefinitions/definitions/ColumnName" },
+            { "$ref": "#/$defs/CommonParamDefinitions/definitions/ListOfColumnNames" }
+          ]
+        },
+        "axis": {
+          "$ref": "#/$defs/CommonParamDefinitions/definitions/Axis"
+        },
+        "as_index": {
+          "type": "boolean"
+        },
+        "sort": {
+          "type": "boolean"
+        }
+      },
+      "required": ["by"],
+      "patternProperties": {
+        "^(?!by|axis|as_index|sort)[a-zA-Z_][a-zA-Z0-9_]*$": {
+          "type": ["string", "number", "boolean", "array", "object", "null"],
+          "description": "This parameter is for less commonly used arguments of the pandas groupby method. LLM agent: Select appropriate argument names and values based on the specific context and pandas 'groupby' method documentation. Common examples include 'level', 'group_keys', 'squeeze', 'observed', 'dropna'.",
+          "enum": ["level", "group_keys", "squeeze", "observed", "dropna"]
+        }
+      },
+      "additionalProperties": false
+    },
+    "AggParameters": {
+      "title": "Agg Parameters",
+      "description": "Parameters for the pandas agg (aggregation) method, optimized for LLM guidance.",
+      "type": "object",
+      "properties": {
+        "func": {
+          "oneOf": [
+            { "type": "string" },
+            { "type": "array", "items": { "type": "string" } },
+            {
+              "type": "object",
+              "patternProperties": { "^[a-zA-Z_][a-zA-Z0-9_]*$": { "type": ["string", "array", "object"] } }
+            }
+          ]
+        },
+        "axis": {
+          "$ref": "#/$defs/CommonParamDefinitions/definitions/Axis"
+        }
+      },
+      "required": ["func"],
+      "patternProperties": {
+        "^(?!func|axis)[a-zA-Z_][a-zA-Z0-9_]*$": {
+          "type": ["string", "number", "boolean", "array", "object", "null"],
+          "description": "This parameter is for less commonly used arguments of the pandas agg method. LLM agent: Select appropriate argument names and values based on the specific context and pandas 'agg' method documentation. Common examples include 'args', 'kwargs'.",
+          "enum": ["args", "kwargs"]
+        }
+      },
+      "additionalProperties": false
+    },
+    "AggregateParameters": {
+      "title": "Aggregate Parameters",
+      "description": "Parameters for the pandas aggregate method, optimized for LLM guidance.",
+      "type": "object",
+      "properties": {
+        "func": {
+          "oneOf": [
+            { "type": "string" },
+            { "type": "array", "items": { "type": "string" } },
+            {
+              "type": "object",
+              "patternProperties": { "^[a-zA-Z_][a-zA-Z0-9_]*$": { "type": ["string", "array", "object"] } }
+            }
+          ]
+        },
+        "axis": {
+          "$ref": "#/$defs/CommonParamDefinitions/definitions/Axis"
+        }
+      },
+      "required": ["func"],
+      "patternProperties": {
+        "^(?!func|axis)[a-zA-Z_][a-zA-Z0-9_]*$": {
+          "type": ["string", "number", "boolean", "array", "object", "null"],
+          "description": "This parameter is for less commonly used arguments of the pandas aggregate method. LLM agent: Select appropriate argument names and values based on the specific context and pandas 'aggregate' method documentation. Common examples include 'args', 'kwargs'.",
+          "enum": ["args", "kwargs"]
+        }
+      },
+      "additionalProperties": false
+    },
+    "RollingParameters": {
+      "title": "Rolling Parameters",
+      "description": "Parameters for the pandas rolling method, optimized for LLM guidance.",
+      "type": "object",
+      "properties": {
+        "window": {
+          "type": ["integer", "string"],
+          "minimum": 1,
+          "pattern": "^[0-9]+[sSjJmMhHdD]$"
+        },
+        "min_periods": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "center": {
+          "type": "boolean"
+        },
+        "axis": {
+          "$ref": "#/$defs/CommonParamDefinitions/definitions/Axis"
+        }
+      },
+      "required": ["window"],
+      "patternProperties": {
+        "^(?!window|min_periods|center|axis)[a-zA-Z_][a-zA-Z0-9_]*$": {
+          "type": ["string", "number", "boolean", "array", "object", "null"],
+          "description": "This parameter is for less commonly used arguments of the pandas rolling method. LLM agent: Select appropriate argument names and values based on the specific context and pandas 'rolling' method documentation. Common examples include 'win_type', 'on', 'closed', 'method'.",
+          "enum": ["win_type", "on", "closed", "method"]
+        }
+      },
+      "additionalProperties": false
+    },
+    "ExpandingParameters": {
+      "title": "Expanding Parameters",
+      "description": "Parameters for the pandas expanding method, optimized for LLM guidance.",
+      "type": "object",
+      "properties": {
+        "min_periods": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "axis": {
+          "$ref": "#/$defs/CommonParamDefinitions/definitions/Axis"
+        }
+      },
+      "patternProperties": {
+        "^(?!min_periods|axis)[a-zA-Z_][a-zA-Z0-9_]*$": {
+          "type": ["string", "number", "boolean", "array", "object", "null"],
+          "description": "This parameter is for less commonly used arguments of the pandas expanding method. LLM agent: Select appropriate argument names and values based on the specific context and pandas 'expanding' method documentation.",
+          "enum": []
+        }
+      },
+      "additionalProperties": false
+    },
+    "EwmParameters": {
+      "title": "EWM Parameters",
+      "description": "Parameters for the pandas ewm method, optimized for LLM guidance.",
+      "type": "object",
+      "properties": {
+        "com": {
+          "type": "number",
+          "minimum": 0
+        },
+        "span": {
+          "type": "number",
+          "minimum": 0
+        },
+        "halflife": {
+          "type": "number",
+          "minimum": 0
+        },
+        "alpha": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "min_periods": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "adjust": {
+          "type": "boolean"
+        },
+        "ignore_na": {
+          "type": "boolean"
+        },
+        "axis": {
+          "$ref": "#/$defs/CommonParamDefinitions/definitions/Axis"
+        }
+      },
+      "oneOf": [
+        { "required": ["com"] },
+        { "required": ["span"] },
+        { "required": ["halflife"] },
+        { "required": ["alpha"] }
+      ],
+      "patternProperties": {
+        "^(?!com|span|halflife|alpha|min_periods|adjust|ignore_na|axis)[a-zA-Z_][a-zA-Z0-9_]*$": {
+          "type": ["string", "number", "boolean", "array", "object", "null"],
+          "description": "This parameter is for less commonly used arguments of the pandas ewm method. LLM agent: Select appropriate argument names and values based on the specific context and pandas 'ewm' method documentation. Common examples include 'times', 'freq'.",
+          "enum": ["times", "freq"]
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

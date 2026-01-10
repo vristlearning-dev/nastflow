@@ -1,0 +1,50 @@
+{
+    "profile_name": "user_dashboard_profile",
+    "version": "3.0",
+    "client_sections_order": [
+        "user_dashboard"
+    ],
+    "section_configs": {
+        "user_dashboard": {
+            "section_name": "user_dashboard",
+            "view": {
+                "view_type": "user_dashboard_view",
+                "field_mapping": {
+                    "user": "user_profile_provider",
+                    "auth": "user_permissions_provider"
+                }
+            },
+            "data_providers": {
+                "user_profile_provider": {
+                    "data_source": {
+                        "source": "response",
+                        "path": "self.payload.user_data"
+                    },
+                    "resolver": {
+                        "resolver_name": "ResponseResolver"
+                    },
+                    "schema_config": {
+                        "schema_name": "UserProfileSchema",
+                        "expects": "dict",
+                        "data_mapping": "__root__"
+                    }
+                },
+                "user_permissions_provider": {
+                    "data_source": {
+                        "source": "response",
+                        "path": "self.payload.permissions_data"
+                    },
+                    "resolver": {
+                        "resolver_name": "ResponseResolver"
+                    },
+                    "schema_config": {
+                        "schema_name": "UserPermissionsSchema",
+                        "expects": "dict",
+                        "data_mapping": "__root__"
+                    }
+                }
+            }
+        }
+    },
+    "default_next_action": null
+}

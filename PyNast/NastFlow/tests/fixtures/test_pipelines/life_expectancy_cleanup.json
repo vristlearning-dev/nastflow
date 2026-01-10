@@ -1,0 +1,34 @@
+{
+  "pipeline_id": "life_expectancy_cleanup_pipeline",
+  "version": 1,
+  "steps": [
+    {
+      "step_id": "step_1_load_data",
+      "name": "Load Life Expectancy Data",
+      "operation_family": "DataIO",
+      "method": "read_csv",
+      "parameters": {
+        "filepath_or_buffer": "dataProcessing/data/Life_Expectancy_Data.csv",
+        "nrows": 100
+      }
+    },
+    {
+      "step_id": "step_2_clean_column_names",
+      "name": "Clean Column Names",
+      "operation_family": "DataTransform",
+      "method": "rename",
+      "parameters": {
+        "columns": {
+          "Life expectancy ": "Life expectancy",
+          "Measles ": "Measles",
+          " BMI ": "BMI",
+          "under-five deaths ": "under-five deaths",
+          "Diphtheria ": "Diphtheria",
+          " HIV/AIDS": "HIV/AIDS",
+          " thinness  1-19 years": "thinness 1-19 years",
+          " thinness 5-9 years": "thinness 5-9 years"
+        }
+      }
+    }
+  ]
+}
