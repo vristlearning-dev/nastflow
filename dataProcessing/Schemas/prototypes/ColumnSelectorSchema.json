@@ -1,0 +1,225 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://example.com/schemas/prototype.columnselector.json",
+  "title": "Column Selector DSL Schema",
+  "description": "Defines the declarative language for selecting DataFrame columns. An object conforming to this schema can be parsed by the SelectorFactory to create a tree of ColumnSelector objects.",
+  "type": "object",
+  "allOf": [{ "$ref": "#/$defs/Selector" }],
+  "$defs": {
+    "Selector": {
+      "description": "The base schema for any selector. It must be one of the specific atomic or combinator selector types.",
+      "oneOf": [
+        { "$ref": "#/$defs/NameSelector" },
+        { "$ref": "#/$defs/NamesSelector" },
+        { "$ref": "#/$defs/PositionSelector" },
+        { "$ref": "#/$defs/RegexContainsSelector" },
+        { "$ref": "#/$defs/RegexMatchSelector" },
+        { "$ref": "#/$defs/RegexFullMatchSelector" },
+        { "$ref": "#/$defs/StartsWithSelector" },
+        { "$ref": "#/$defs/EndsWithSelector" },
+        { "$ref": "#/$defs/EqualsSelector" },
+        { "$ref": "#/$defs/AndSelector" },
+        { "$ref": "#/$defs/OrSelector" },
+        { "$ref": "#/$defs/NotSelector" }
+      ]
+    },
+    "BaseSelector": {
+      "type": "object",
+      "properties": {
+        "type": { "type": "string" },
+        "negate": {
+          "type": "boolean",
+          "description": "If true, the result of this selector will be inverted.",
+          "default": false
+        }
+      },
+      "required": ["type"]
+    },
+    "NameSelector": {
+      "allOf": [
+        { "$ref": "#/$defs/BaseSelector" },
+        {
+          "properties": {
+            "type": { "const": "name" },
+            "value": { "type": "string", "description": "The exact column name to select." }
+          },
+          "required": ["value"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "NamesSelector": {
+      "allOf": [
+        { "$ref": "#/$defs/BaseSelector" },
+        {
+          "properties": {
+            "type": { "const": "names" },
+            "values": {
+              "type": "array",
+              "items": { "type": "string" },
+              "minItems": 1,
+              "description": "A list of exact column names to select."
+            }
+          },
+          "required": ["values"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "PositionSelector": {
+      "allOf": [
+        { "$ref": "#/$defs/BaseSelector" },
+        {
+          "properties": {
+            "type": { "const": "position" },
+            "value": { "type": "integer", "description": "A single integer index for a column." },
+            "start": { "type": "integer", "description": "The start of a slice (inclusive)." },
+            "stop": { "type": "integer", "description": "The end of a slice (exclusive)." },
+            "step": { "type": "integer", "description": "The step of a slice." }
+          },
+          "anyOf": [
+            { "required": ["value"] },
+            { "required": ["start", "stop"] }
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "RegexContainsSelector": {
+      "allOf": [
+        { "$ref": "#/$defs/BaseSelector" },
+        {
+          "properties": {
+            "type": { "const": "regex_contains" },
+            "pattern": { "type": "string", "description": "The regex pattern to search for within column names." },
+            "case_sensitive": { "type": "boolean", "default": true }
+          },
+          "required": ["pattern"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "RegexMatchSelector": {
+      "allOf": [
+        { "$ref": "#/$defs/BaseSelector" },
+        {
+          "properties": {
+            "type": { "const": "regex_match" },
+            "pattern": { "type": "string", "description": "The regex pattern to match from the start of column names." },
+            "case_sensitive": { "type": "boolean", "default": true }
+          },
+          "required": ["pattern"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "RegexFullMatchSelector": {
+      "allOf": [
+        { "$ref": "#/$defs/BaseSelector" },
+        {
+          "properties": {
+            "type": { "const": "regex_fullmatch" },
+            "pattern": { "type": "string", "description": "The regex pattern that must match the entire column name." },
+            "case_sensitive": { "type": "boolean", "default": true }
+          },
+          "required": ["pattern"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "StartsWithSelector": {
+      "allOf": [
+        { "$ref": "#/$defs/BaseSelector" },
+        {
+          "properties": {
+            "type": { "const": "starts_with" },
+            "value": { "type": "string", "description": "The prefix string to match at the start of column names." },
+            "case_sensitive": { "type": "boolean", "default": true }
+          },
+          "required": ["value"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "EndsWithSelector": {
+      "allOf": [
+        { "$ref": "#/$defs/BaseSelector" },
+        {
+          "properties": {
+            "type": { "const": "ends_with" },
+            "value": { "type": "string", "description": "The suffix string to match at the end of column names." },
+            "case_sensitive": { "type": "boolean", "default": true }
+          },
+          "required": ["value"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "EqualsSelector": {
+      "allOf": [
+        { "$ref": "#/$defs/BaseSelector" },
+        {
+          "properties": {
+            "type": { "const": "equals" },
+            "value": { "type": "string", "description": "The exact string the column name must be equal to." },
+            "case_sensitive": { "type": "boolean", "default": true }
+          },
+          "required": ["value"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "AndSelector": {
+      "allOf": [
+        { "$ref": "#/$defs/BaseSelector" },
+        {
+          "properties": {
+            "type": { "const": "and" },
+            "selectors": {
+              "type": "array",
+              "items": { "$ref": "#/$defs/Selector" },
+              "minItems": 1,
+              "description": "A list of selectors. Columns must match all selectors in this list."
+            }
+          },
+          "required": ["selectors"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "OrSelector": {
+      "allOf": [
+        { "$ref": "#/$defs/BaseSelector" },
+        {
+          "properties": {
+            "type": { "const": "or" },
+            "selectors": {
+              "type": "array",
+              "items": { "$ref": "#/$defs/Selector" },
+              "minItems": 1,
+              "description": "A list of selectors. Columns must match at least one selector in this list."
+            }
+          },
+          "required": ["selectors"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "NotSelector": {
+      "allOf": [
+        { "$ref": "#/$defs/BaseSelector" },
+        {
+          "properties": {
+            "type": { "const": "not" },
+            "selector": {
+              "$ref": "#/$defs/Selector",
+              "description": "A single selector whose result will be negated."
+            }
+          },
+          "required": ["selector"],
+          "additionalProperties": false
+        }
+      ]
+    }
+  }
+}

@@ -55,7 +55,7 @@ class ColumnStrMethodAccessor:
         except Exception as exc:
             raise RuntimeError(f"Failed to apply .str.{op_name} with kwargs={kwargs}") from exc
 
-    def process_operation_group(self, group: Dict[str, Any]) -> None:
+    def apply_group_operations(self, group: Dict[str, Any]) -> None:
         """
         Processes a single operation group, which includes a selection and
         a list of operations to apply to that selection.
@@ -97,7 +97,7 @@ class ColumnStrMethodAccessor:
             index=original_selected_index_from_current
         )
         current_columns_series.update(replacement_series)
-        self._current_columns = current_columns_series.to_index()
+        self._current_columns = pd.Index(current_columns_series)
 
     def to_df(self) -> pd.DataFrame:
         """
@@ -147,6 +147,6 @@ class ColumnNameStringHandler(IPipelineOperation):
             if not isinstance(group, dict) or "select" not in group or "apply" not in group:
                 raise ValueError("Each item in 'operations' must be a dictionary with 'select' and 'apply' keys.")
             
-            accessor.process_operation_group(group)
+            accessor.apply_group_operations(group)
 
         return accessor.to_df()
