@@ -51,6 +51,7 @@ class SelectorFactory:
             "starts_with": self._create_starts_with_selector,
             "ends_with": self._create_ends_with_selector,
             "equals": self._create_equals_selector,
+            "all": self._create_all_selector, # Added AllSelector
             "and": self._create_and_selector,
             "or": self._create_or_selector,
             "not": self._create_not_selector,
@@ -126,6 +127,10 @@ class SelectorFactory:
         return selectors.EqualsSelector(
             value=spec.value, case_sensitive=spec.case_sensitive
         )
+    
+    def _create_all_selector(self, spec: specs.AllSelectorSpec) -> selectors.AllSelector:
+        """Builds an AllSelector."""
+        return selectors.AllSelector()
 
     # --- Private Builder Methods for Combinator Selectors ---
 

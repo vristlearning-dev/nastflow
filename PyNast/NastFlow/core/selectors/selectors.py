@@ -183,3 +183,9 @@ class NotSelector(ColumnSelector):
     def select(self, columns: pd.Index) -> pd.Index:
         columns_to_exclude = self.selector.select(columns)
         return columns.difference(columns_to_exclude)
+
+class AllSelector(ColumnSelector):
+    """Selects all columns."""
+    def select(self, columns: pd.Index) -> pd.Index:
+        """Returns the full index of available columns."""
+        return columns

@@ -1,7 +1,7 @@
 # PyNast/NastFlow/core/selectors/specs.py
 from __future__ import annotations
 from pydantic import BaseModel, Field, model_validator, ConfigDict
-from typing import Literal, Optional, List, Union, Dict, Any
+from typing import Literal, Optional, List, Union, Dict, Any, Annotated
 
 class BaseSelectorSpec(BaseModel):
     """
@@ -204,6 +204,18 @@ class EqualsSelectorSpec(BaseSelectorSpec):
         description="If false, the equality comparison will be performed case-insensitively."
     )
 
+class AllSelectorSpec(BaseSelectorSpec):
+    """
+    Specification for selecting all columns.
+
+    This spec is used when you want to target every column in the DataFrame.
+    Example: `{"type": "all"}`
+    """
+    type: Literal["all"] = Field(
+        "all",
+        description="The type identifier for the AllSelector."
+    )
+
 
 class AndSelectorSpec(BaseSelectorSpec):
     """
@@ -251,7 +263,8 @@ class NotSelectorSpec(BaseSelectorSpec):
 
 # --- Combinator Selector Specifications ---
 
-SelectorSpec = Union[
+SelectorSpec = Annotated[
+    Union[
     NameSelectorSpec,
     NamesSelectorSpec,
     PositionSelectorSpec,
@@ -261,7 +274,10 @@ SelectorSpec = Union[
     StartsWithSelectorSpec,
     EndsWithSelectorSpec,
     EqualsSelectorSpec,
+    AllSelectorSpec,
     AndSelectorSpec,
     OrSelectorSpec,
     NotSelectorSpec,
+],
+    Field(discriminator="type")
 ]
