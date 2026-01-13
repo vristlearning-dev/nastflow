@@ -1,0 +1,30 @@
+{
+  "pipeline_id": "pizza_delivery_analysis",
+  "version": 1,
+  "steps": [
+    {
+      "name": "Load Pizza Delivery Data",
+      "operation_family": "DataIO",
+      "method": "read_csv",
+      "parameters": {
+        "filepath_or_buffer": "PyNast/NastFlow/tests/fixtures/pizza_delivery.csv"
+      }
+    },
+    {
+      "name": "Calculate Bill per Pizza",
+      "operation_family": "DataTransform",
+      "method": "assign",
+      "parameters": {
+        "bill_per_pizza": "lambda x: x['bill'] / x['pizzas']"
+      }
+    },
+    {
+      "name": "Create Redeemed Flag",
+      "operation_family": "DataTransform",
+      "method": "assign",
+      "parameters": {
+        "redeemed": "lambda x: x['free_wine'] | x['got_wine']"
+      }
+    }
+  ]
+}

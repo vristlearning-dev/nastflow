@@ -1,33 +1,59 @@
+
 {
-  "pipeline_id": "life_expectancy_cleanup_pipeline",
+  "pipeline_id": "normalize_column_headers_pipeline",
   "version": 1,
+  "description": "A pipeline to load a CSV file and normalize its column headers.",
   "steps": [
     {
-      "step_id": "step_1_load_data",
-      "name": "Load Life Expectancy Data",
+      "name": "Load CSV Data",
       "operation_family": "DataIO",
       "method": "read_csv",
       "parameters": {
-        "filepath_or_buffer": "dataProcessing/data/Life_Expectancy_Data.csv",
-        "nrows": 100
+        "filepath_or_buffer": "PyNast/NastFlow/tests/fixtures/test_data.csv"
       }
     },
     {
-      "step_id": "step_2_clean_column_names",
-      "name": "Clean Column Names",
-      "operation_family": "DataTransform",
-      "method": "rename",
+      "name": "Clean and Normalize Column Headers",
+      "operation_family": "ColumnString",
+      "method": "chain",
       "parameters": {
-        "columns": {
-          "Life expectancy ": "Life expectancy",
-          "Measles ": "Measles",
-          " BMI ": "BMI",
-          "under-five deaths ": "under-five deaths",
-          "Diphtheria ": "Diphtheria",
-          " HIV/AIDS": "HIV/AIDS",
-          " thinness  1-19 years": "thinness 1-19 years",
-          " thinness 5-9 years": "thinness 5-9 years"
-        }
+        "operations": [
+          {
+            "select": {
+              "type": "all"
+            },
+            "apply": [
+              {
+                "op": "strip"
+              },
+              {
+                "op": "lower"
+              },
+              {
+                "op": "replace",
+                "kwargs": {
+                  "pat": "[\\s\\$\\&\\#\\(\\)-]+",
+                  "repl": "_",
+                  "regex": true
+                }
+              },
+              {
+                "op": "replace",
+                "kwargs": {
+                  "pat": "_+",
+                  "repl": "_",
+                  "regex": true
+                }
+              },
+              {
+                "op": "strip",
+                "kwargs": {
+                  "to_strip": "_"
+                }
+              }
+            ]
+          }
+        ]
       }
     }
   ]

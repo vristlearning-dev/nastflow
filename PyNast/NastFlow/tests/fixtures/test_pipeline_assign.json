@@ -1,0 +1,24 @@
+{
+  "pipeline_id": "test_assign_pipeline",
+  "version": 1,
+  "steps": [
+    {
+      "name": "Load CSV",
+      "operation_family": "DataIO",
+      "method": "read_csv",
+      "parameters": {
+        "filepath_or_buffer": "{TEST_CSV_PATH}"
+      }
+    },
+    {
+      "name": "Create Derived Columns",
+      "operation_family": "DataTransform",
+      "method": "assign",
+      "parameters": {
+        "col_C": "col_A + col_B",
+        "col_D": 100,
+        "col_E": "col_A * 2"
+      }
+    }
+  ]
+}

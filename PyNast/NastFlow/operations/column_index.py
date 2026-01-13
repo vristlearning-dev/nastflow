@@ -87,8 +87,6 @@ def remove_suffix_handler(dataframe: pd.DataFrame, suffix: str, selection_dsl: D
     )
 
 
-
-
 class ColumnIndexHandler(IPipelineOperation):
     """
     IPipelineOperation handler for manipulating DataFrame indices and columns,
@@ -99,7 +97,36 @@ class ColumnIndexHandler(IPipelineOperation):
         "set_index": pd.DataFrame.set_index,
         "reset_index": pd.DataFrame.reset_index,
         "rename_axis": pd.DataFrame.rename_axis,
-        "transpose": pd.DataFrame.transpose,
+        "transpose": pd.DataFrame.transpose
+    }
+
+    def execute(
+        self,
+        dataframe: Optional[pd.DataFrame],
+        method: str,
+        params: Dict[str, Any],
+        **kwargs: Any
+    ) -> Optional[pd.DataFrame]:
+        """
+        Executes an index or column manipulation method on the DataFrame.
+        """
+        if dataframe is None:
+            raise ValueError("ColumnIndexHandler requires an input DataFrame.")
+
+        if method not in self.SUPPORTED_METHODS:
+            supported = ", ".join(self.SUPPORTED_METHODS.keys())
+            raise ValueError(f"Method '{method}' is not supported by ColumnIndexHandler. Supported methods are: [{supported}]")
+        
+        pd_method = self.SUPPORTED_METHODS[method]
+        return pd_method(dataframe, **params)
+
+
+class ColumnAffixHandler(IPipelineOperation):
+    """
+    IPipelineOperation handler for adding or removing prefixes and suffixes
+    from selected column names using a DSL.
+    """
+    SUPPORTED_METHODS = {
         "add_prefix": add_prefix_handler,
         "add_suffix": add_suffix_handler,
         "remove_prefix": remove_prefix_handler,
@@ -114,23 +141,14 @@ class ColumnIndexHandler(IPipelineOperation):
         **kwargs: Any
     ) -> Optional[pd.DataFrame]:
         """
-        Executes an index or column manipulation method on the DataFrame.
-
-        Args:
-            dataframe: The input pandas DataFrame.
-            method: The name of the method to execute (e.g., "set_index", "reset_index").
-            params: A dictionary of parameters to pass to the pandas method.
-
-        Returns:
-            A new pandas DataFrame with the manipulated index or columns.
+        Executes an affix-related method on the DataFrame.
         """
         if dataframe is None:
-            raise ValueError("ColumnIndexHandler requires an input DataFrame.")
+            raise ValueError("ColumnAffixHandler requires an input DataFrame.")
 
         if method not in self.SUPPORTED_METHODS:
             supported = ", ".join(self.SUPPORTED_METHODS.keys())
-            raise ValueError(f"Method '{method}' is not supported by ColumnIndexHandler. Supported methods are: [{supported}]")
+            raise ValueError(f"Method '{method}' is not supported by ColumnAffixHandler. Supported methods are: [{supported}]")
         
-        pd_method = self.SUPPORTED_METHODS[method]
-        return pd_method(dataframe, **params)
-
+        handler_func = self.SUPPORTED_METHODS[method]
+        return handler_func(dataframe, **params)

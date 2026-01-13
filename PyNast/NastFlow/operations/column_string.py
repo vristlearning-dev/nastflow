@@ -75,6 +75,8 @@ class ColumnStrMethodAccessor:
         # 3. Get the index of columns to operate on for this group
         original_selected_index_from_current = selector.select(self._current_columns)
 
+        print("original_selected_index_from_current: ", original_selected_index_from_current)
+
         if original_selected_index_from_current.empty:
             return
 
@@ -105,6 +107,7 @@ class ColumnStrMethodAccessor:
         """
         new_df = self._original_df.copy(deep=False)
         new_df.columns = self._current_columns
+        print("current new columns: ", self._current_columns)
         return new_df
 
 

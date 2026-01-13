@@ -1,5 +1,6 @@
-id,name,score
-1,Alice,10
-2,Bob,20
-3,,30
-4,Dave,40
+  OrderID  ,  orderDate         ,CUSTOMER  _NAME,Product&SKU #,Quantity (units)  ,$Unit_Price$,__Total__col__,_raw_Shipping_Address_raw,Contry_Code_,discountAppliedFor,Notes--Field,ITEM WEIGHT (KG)
+101,2024-01-05,John Doe,prod-a-123,5,10.50,52.5,123 Maple St,US,No,Note 1,2.5
+102,2024-01-06,Jane Smith,prod-b-456,4,20.00,80.0,456 Oak Ave,USA,Yes,Note 2,5.1
+103,2024-01-07,Peter Jones,prod-a-123,2,10.50,21.0,789 Pine Ln,CA,No,Note 3,2.5
+104,2024-01-08,Alice Williams,prod-c-789,10,5.00,50.0,321 Birch Rd,US,Yes,Note 4,0.8
+105,2024-01-09,Bob Brown,prod-c-789,3,1250.75,3752.25,654 Cedar Blvd,GB,No,Note 5,15.2
