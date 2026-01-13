@@ -142,3 +142,22 @@ operations = [
         "parameters": {"numeric_only": True}
     }
 ]
+
+ASSIGN_LAMBDA_EXAMPLE = [
+    {
+        "operation_family": "DataTransform",
+        "method": "assign",
+        "label": "Create a new column 'pizza_area' using a lambda expression",
+        "description": "This example demonstrates creating a new column 'pizza_area' by applying a lambda function as a string. The lambda calculates the area of a pizza given its diameter, assuming a 'diameter' column exists.",
+        "parameters": {
+            "pizza_area": "lambda df: df['diameter'] * 3.14159"
+        }
+    }
+]
+
+ASSIGN_EXAMPLES = ASSIGN_LAMBDA_EXAMPLE
+
+EXAMPLES_MAP = {
+    "assign_lambda": ASSIGN_EXAMPLES,
+}
+

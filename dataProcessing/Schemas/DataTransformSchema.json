@@ -7,7 +7,7 @@
   "allOf": [
     { "$ref": "#/$defs/OptimizedBaseStep" },
     {
-      "properties": {.
+      "properties": {
         "operation_family": {
           "description": "The family of operations this step belongs to. For this schema, it is always 'DataTransform'.",
           "const": "DataTransform"
@@ -36,11 +36,6 @@
             "pipe",
             "eval",
             "round",
-            "add",
-            "sub",
-            "mul",
-            "div",
-            "pow",
             "abs",
             "factorize",
             "resample",
@@ -54,29 +49,59 @@
     }
   ],
   "if": { "properties": { "method": { "const": "fillna" } } },
-  "then": { "properties": { "parameters": { "$ref": "#/$defs/FillnaParameters" } } },
+  "then": {
+    "properties": { "parameters": { "$ref": "#/$defs/FillnaParameters" } }
+  },
   "if": { "properties": { "method": { "const": "dropna" } } },
-  "then": { "properties": { "parameters": { "$ref": "#/$defs/DropnaParameters" } } },
+  "then": {
+    "properties": { "parameters": { "$ref": "#/$defs/DropnaParameters" } }
+  },
   "if": { "properties": { "method": { "const": "replace" } } },
-  "then": { "properties": { "parameters": { "$ref": "#/$defs/ReplaceParameters" } } },
+  "then": {
+    "properties": { "parameters": { "$ref": "#/$defs/ReplaceParameters" } }
+  },
   "if": { "properties": { "method": { "const": "astype" } } },
-  "then": { "properties": { "parameters": { "$ref": "#/$defs/AsTypeParameters" } } },
+  "then": {
+    "properties": { "parameters": { "$ref": "#/$defs/AsTypeParameters" } }
+  },
   "if": { "properties": { "method": { "const": "apply" } } },
-  "then": { "properties": { "parameters": { "$ref": "#/$defs/ApplyParameters" } } },
+  "then": {
+    "properties": { "parameters": { "$ref": "#/$defs/ApplyParameters" } }
+  },
   "if": { "properties": { "method": { "const": "rename" } } },
-  "then": { "properties": { "parameters": { "$ref": "#/$defs/RenameParameters" } } },
+  "then": {
+    "properties": { "parameters": { "$ref": "#/$defs/RenameParameters" } }
+  },
   "if": { "properties": { "method": { "const": "drop_duplicates" } } },
-  "then": { "properties": { "parameters": { "$ref": "#/$defs/DropDuplicatesParameters" } } },
+  "then": {
+    "properties": {
+      "parameters": { "$ref": "#/$defs/DropDuplicatesParameters" }
+    }
+  },
   "if": { "properties": { "method": { "const": "assign" } } },
-  "then": { "properties": { "parameters": { "$ref": "#/$defs/AssignParameters" } } },
+  "then": {
+    "properties": { "parameters": { "$ref": "#/$defs/AssignParameters" } }
+  },
   "if": { "properties": { "method": { "const": "clip" } } },
-  "then": { "properties": { "parameters": { "$ref": "#/$defs/ClipParameters" } } },
+  "then": {
+    "properties": { "parameters": { "$ref": "#/$defs/ClipParameters" } }
+  },
   "if": { "properties": { "method": { "const": "to_datetime" } } },
-  "then": { "properties": { "parameters": { "$ref": "#/$defs/ToDatetimeParameters" } } },
+  "then": {
+    "properties": { "parameters": { "$ref": "#/$defs/ToDatetimeParameters" } }
+  },
   "if": { "properties": { "method": { "const": "cut" } } },
-  "then": { "properties": { "parameters": { "$ref": "#/$defs/CutParameters" } } },
+  "then": {
+    "properties": { "parameters": { "$ref": "#/$defs/CutParameters" } }
+  },
   "if": { "properties": { "method": { "const": "qcut" } } },
-  "then": { "properties": { "parameters": { "$ref": "#/$defs/QCutParameters" } } },
+  "then": {
+    "properties": { "parameters": { "$ref": "#/$defs/QCutParameters" } }
+  },
+  "if": { "properties": { "method": { "const": "eval" } } },
+  "then": {
+    "properties": { "parameters": { "$ref": "#/$defs/EvalParameters" } }
+  },
   "if": {
     "properties": {
       "method": {
@@ -93,7 +118,8 @@
             "clip",
             "to_datetime",
             "cut",
-            "qcut"
+            "qcut",
+            "eval"
           ]
         }
       }
@@ -111,12 +137,16 @@
         "ColumnName": { "type": "string", "minLength": 1 },
         "ListOfColumnNames": {
           "type": "array",
-          "items": { "$ref": "#/$defs/CommonParamDefinitions/definitions/ColumnName" }
+          "items": {
+            "$ref": "#/$defs/CommonParamDefinitions/definitions/ColumnName"
+          }
         },
         "ColumnIdentifier": {
           "oneOf": [
             { "$ref": "#/$defs/CommonParamDefinitions/definitions/ColumnName" },
-            { "$ref": "#/$defs/CommonParamDefinitions/definitions/ListOfColumnNames" }
+            {
+              "$ref": "#/$defs/CommonParamDefinitions/definitions/ListOfColumnNames"
+            }
           ]
         },
         "Axis": {
@@ -154,9 +184,14 @@
       "type": "object",
       "properties": {
         "value": {},
-        "method": { "type": ["string", "null"], "enum": ["backfill", "bfill", "pad", "ffill", null] },
+        "method": {
+          "type": ["string", "null"],
+          "enum": ["backfill", "bfill", "pad", "ffill", null]
+        },
         "axis": { "$ref": "#/$defs/CommonParamDefinitions/definitions/Axis" },
-        "inplace": { "$ref": "#/$defs/CommonParamDefinitions/definitions/Inplace" },
+        "inplace": {
+          "$ref": "#/$defs/CommonParamDefinitions/definitions/Inplace"
+        },
         "limit": { "type": "integer", "minimum": 1 },
         "downcast": { "type": ["object", "null"] }
       },
@@ -168,8 +203,12 @@
         "axis": { "$ref": "#/$defs/CommonParamDefinitions/definitions/Axis" },
         "how": { "type": "string", "enum": ["any", "all"] },
         "thresh": { "type": "integer", "minimum": 0 },
-        "subset": { "$ref": "#/$defs/CommonParamDefinitions/definitions/ListOfColumnNames" },
-        "inplace": { "$ref": "#/$defs/CommonParamDefinitions/definitions/Inplace" }
+        "subset": {
+          "$ref": "#/$defs/CommonParamDefinitions/definitions/ListOfColumnNames"
+        },
+        "inplace": {
+          "$ref": "#/$defs/CommonParamDefinitions/definitions/Inplace"
+        }
       },
       "additionalProperties": false
     },
@@ -178,10 +217,15 @@
       "properties": {
         "to_replace": {},
         "value": {},
-        "inplace": { "$ref": "#/$defs/CommonParamDefinitions/definitions/Inplace" },
+        "inplace": {
+          "$ref": "#/$defs/CommonParamDefinitions/definitions/Inplace"
+        },
         "limit": { "type": "integer", "minimum": 1 },
         "regex": { "type": "boolean" },
-        "method": { "type": ["string", "null"], "enum": ["pad", "ffill", "bfill", null] }
+        "method": {
+          "type": ["string", "null"],
+          "enum": ["pad", "ffill", "bfill", null]
+        }
       },
       "required": ["to_replace"],
       "additionalProperties": false
@@ -211,7 +255,10 @@
         "func": { "type": "string" },
         "axis": { "$ref": "#/$defs/CommonParamDefinitions/definitions/Axis" },
         "raw": { "type": "boolean" },
-        "result_type": { "type": ["string", "null"], "enum": ["expand", "reduce", "broadcast", null] },
+        "result_type": {
+          "type": ["string", "null"],
+          "enum": ["expand", "reduce", "broadcast", null]
+        },
         "args": { "type": "array" },
         "kwargs": { "type": "object" }
       },
@@ -226,7 +273,9 @@
         "columns": { "type": "object" },
         "axis": { "$ref": "#/$defs/CommonParamDefinitions/definitions/Axis" },
         "copy": { "type": "boolean" },
-        "inplace": { "$ref": "#/$defs/CommonParamDefinitions/definitions/Inplace" },
+        "inplace": {
+          "$ref": "#/$defs/CommonParamDefinitions/definitions/Inplace"
+        },
         "level": { "type": ["string", "integer"] },
         "errors": { "type": "string", "enum": ["ignore", "raise"] }
       },
@@ -235,26 +284,77 @@
     "DropDuplicatesParameters": {
       "type": "object",
       "properties": {
-        "subset": { "$ref": "#/$defs/CommonParamDefinitions/definitions/ColumnIdentifier" },
+        "subset": {
+          "$ref": "#/$defs/CommonParamDefinitions/definitions/ColumnIdentifier"
+        },
         "keep": {
           "oneOf": [
             { "type": "string", "enum": ["first", "last"] },
             { "type": "boolean", "const": false }
           ]
         },
-        "inplace": { "$ref": "#/$defs/CommonParamDefinitions/definitions/Inplace" },
+        "inplace": {
+          "$ref": "#/$defs/CommonParamDefinitions/definitions/Inplace"
+        },
         "ignore_index": { "type": "boolean" }
       },
       "additionalProperties": false
     },
     "AssignParameters": {
       "type": "object",
-      "description": "Assign new columns to a DataFrame. Each property should be a new column name, and its value should be a scalar or a string representing a callable/expression.",
+      "description": "**Assign new columns to a DataFrame.**\nEach property key represents the **new column name**. The value determines the content.\n\n**STRICT INTERPRETATION RULE:**\nThe pipeline engine applies a binary check to all string values:\n\n1.  **DOES it start with `lambda`?**\n    * **YES:** It is compiled as a Python function and executed row-wise.\n    * **NO:** It is treated as a **Literal String** and assigned as static text to every row.\n\n**\u2705 VALID Usage Examples:**\n* **Computation:** `\"lambda x: x['price'] * x['quantity']\"`\n* **Text Logic:** `\"lambda df: df['first'] + ' ' + df['last']\"`\n* **Boolean Logic:** `\"lambda x: x['age'] >= 18\"`\n* **Static String:** `\"Active\"` or `\"Category A\"` (Assigned to every row)\n* **Static Scalar:** `0`, `true`, `null`\n\n**\u26D4 INVALID Usage (Will Fail):**\nThe following are **NOT** supported by this method:\n* **Raw Expressions:** `\"bill / pizzas\"` (\u26A0\uFE0F Common Error: This is valid for `eval`, NOT `assign`).\n* **Multi-line Code:** `\"for x in df: ...\"`\n* **External Calls:** `\"my_helper_func(x)\"`",
+      "examples": [
+        { "total_cost": "lambda x: x['price'] * x['quantity']" },
+        { "full_name": "lambda df: df['first'] + ' ' + df['last']" },
+        { "is_adult": "lambda x: x['age'] >= 18" },
+        { "status_label": "Active" },
+        { "default_score": 0 }
+      ],
       "patternProperties": {
         "^[a-zA-Z_][a-zA-Z0-9_]*$": {
-          "oneOf": [{ "type": "string" }, { "type": "number" }, { "type": "boolean" }, { "type": "null" }]
+          "oneOf": [
+            {
+              "type": "string",
+              "description": "Logic (must start with 'lambda') or Static Text."
+            },
+            { "type": "number" },
+            { "type": "boolean" },
+            { "type": "null" }
+          ]
         }
       },
+      "additionalProperties": false
+    },
+    "EvalParameters": {
+      "type": "object",
+      "description": "**Evaluate a string expression.**\n\n**STRICT PIPELINE RULE:**\nThis step executes `pandas.eval()`. It is configured to **ALWAYS return a new object** (inplace is disabled).\n\n**\u26A0\uFE0F CRITICAL SYNTAX WARNING:**\nYour expression determines the output type:\n1. **Assignment (Recommended):** `\"total = price * qty\"`\n   * Returns: A **DataFrame** with the new column.\n   * Use this to add/update columns in the flow.\n2. **Calculation:** `\"price * qty\"`\n   * Returns: A **Series** (Single Column).\n   * \u26D4 Only use this if the NEXT step expects a Series input.\n\n**Supported Operators:** `+`, `-`, `*`, `/`, `**`, `&`, `|`, `~`, `>`, `<`, `==`",
+      "properties": {
+        "expr": {
+          "type": "string",
+          "description": "The expression string. Use assignment syntax ('new_col = ...') to keep DataFrame structure.",
+          "minLength": 1,
+          "examples": [
+            "total_cost = price * quantity",
+            "is_valid = (age > 18) & (status == 'active')"
+          ]
+        },
+        "inplace": {
+          "description": "Fixed to False to ensure functional data flow (Step always outputs data).",
+          "const": false
+        },
+        "engine": {
+          "type": "string",
+          "enum": ["numexpr", "python"],
+          "default": "numexpr",
+          "description": "The computing engine. 'numexpr' is recommended for performance."
+        },
+        "parser": {
+          "type": "string",
+          "enum": ["pandas", "python"],
+          "default": "pandas"
+        }
+      },
+      "required": ["expr"],
       "additionalProperties": false
     },
     "ClipParameters": {
@@ -263,7 +363,9 @@
         "lower": { "type": ["number", "null"] },
         "upper": { "type": ["number", "null"] },
         "axis": { "$ref": "#/$defs/CommonParamDefinitions/definitions/Axis" },
-        "inplace": { "$ref": "#/$defs/CommonParamDefinitions/definitions/Inplace" }
+        "inplace": {
+          "$ref": "#/$defs/CommonParamDefinitions/definitions/Inplace"
+        }
       },
       "additionalProperties": false
     },
@@ -329,11 +431,21 @@
       "type": "object",
       "description": "Parameters for a less common or generic DataTransform method. Arguments are method-specific. Refer to the official pandas documentation for the method being used. Common arguments for this family include 'axis', 'inplace', 'level', and 'errors'.",
       "properties": {
-        "axis": { "description": "Common parameter: Axis along which the function is applied." },
-        "inplace": { "description": "Common parameter: If True, perform operation in-place." },
-        "level": { "description": "Common parameter: For MultiIndex, the level to use." },
-        "errors": { "description": "Common parameter: How to handle errors ('ignore', 'raise', 'coerce')." },
-        "numeric_only": { "description": "Common parameter: Include only float, int, boolean columns." }
+        "axis": {
+          "description": "Common parameter: Axis along which the function is applied."
+        },
+        "inplace": {
+          "description": "Common parameter: If True, perform operation in-place."
+        },
+        "level": {
+          "description": "Common parameter: For MultiIndex, the level to use."
+        },
+        "errors": {
+          "description": "Common parameter: How to handle errors ('ignore', 'raise', 'coerce')."
+        },
+        "numeric_only": {
+          "description": "Common parameter: Include only float, int, boolean columns."
+        }
       },
       "patternProperties": {
         "^[a-zA-Z_][a-zA-Z0-9_]*$": {

@@ -1,63 +1,59 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "ColumnAffixHandler Pipeline Step Schema",
-  "description": "Schema for pipeline steps that add or remove prefixes/suffixes from selected column names.",
+  "$id": "https://example.com/schemas/step.columnaffix.json",
+  "title": "Column Affix Operation Step",
+  "description": "A step that adds or removes a prefix or suffix from selected column names using a declarative DSL.",
   "type": "object",
-  "required": [
-    "name",
-    "handler",
-    "params"
-  ],
-  "properties": {
-    "name": {
-      "type": "string",
-      "description": "A human-readable name for this pipeline step."
-    },
-    "handler": {
-      "type": "string",
-      "description": "The registered name of the handler function for this operation.",
-      "enum": ["add_prefix", "add_suffix", "remove_prefix", "remove_suffix"]
-    },
-    "params": {
-      "type": "object",
-      "description": "Parameters for the affix operation and column selection.",
-      "required": ["selection_dsl"],
+  "allOf": [
+    { "$ref": "Base.json" },
+    {
       "properties": {
-        "prefix": {
-          "type": "string",
-          "description": "The string prefix to add or remove from column names. Required for 'add_prefix' and 'remove_prefix'."
+        "operation_family": {
+          "const": "ColumnAffix"
         },
-        "suffix": {
-          "type": "string",
-          "description": "The string suffix to add or remove from column names. Required for 'add_suffix' and 'remove_suffix'."
+        "method": {
+          "description": "The specific affix operation to perform.",
+          "enum": ["add_prefix", "add_suffix", "remove_prefix", "remove_suffix"]
         },
-        "selection_dsl": {
+        "parameters": {
           "type": "object",
-          "description": "The declarative selector DSL to choose which columns to modify.",
-          "minProperties": 1
-          // In a real implementation, this would reference a generic selector schema
-          // e.g., "$ref": "selector_schema.json"
+          "description": "Parameters for the affix operation and column selection.",
+          "properties": {
+            "prefix": {
+              "type": "string",
+              "description": "The string prefix to add or remove."
+            },
+            "suffix": {
+              "type": "string",
+              "description": "The string suffix to add or remove."
+            },
+            "selection_dsl": {
+              "description": "The Column Selector DSL object to choose which columns to modify.",
+              "$ref": "prototypes/ColumnSelectorSchema.json"
+            }
+          },
+          "required": ["selection_dsl"],
+          "allOf": [
+            {
+              "if": { "properties": { "method": { "const": "add_prefix" } } },
+              "then": { "required": ["prefix"] }
+            },
+            {
+              "if": { "properties": { "method": { "const": "remove_prefix" } } },
+              "then": { "required": ["prefix"] }
+            },
+            {
+              "if": { "properties": { "method": { "const": "add_suffix" } } },
+              "then": { "required": ["suffix"] }
+            },
+            {
+              "if": { "properties": { "method": { "const": "remove_suffix" } } },
+              "then": { "required": ["suffix"] }
+            }
+          ]
         }
       },
-      "allOf": [
-        {
-          "if": { "properties": { "handler": { "const": "add_prefix" } } },
-          "then": { "required": ["prefix"] }
-        },
-        {
-          "if": { "properties": { "handler": { "const": "remove_prefix" } } },
-          "then": { "required": ["prefix"] }
-        },
-        {
-          "if": { "properties": { "handler": { "const": "add_suffix" } } },
-          "then": { "required": ["suffix"] }
-        },
-        {
-          "if": { "properties": { "handler": { "const": "remove_suffix" } } },
-          "then": { "required": ["suffix"] }
-        }
-      ]
+      "required": ["operation_family", "method", "parameters"]
     }
-  },
-  "additionalProperties": false
+  ]
 }

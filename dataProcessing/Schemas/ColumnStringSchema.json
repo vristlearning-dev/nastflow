@@ -2,19 +2,62 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://example.com/schemas/step.columnstring.json",
   "title": "DataFrame Column Name String Operation Step",
-  "description": "A step that performs a string manipulation on the column names of a DataFrame. This schema extends the Base schema.",
+  "description": "A step that performs a chain of string manipulation operations on the column names of a DataFrame. This schema extends the Base schema and uses a declarative language for selecting columns.",
   "type": "object",
   "allOf": [
     { "$ref": "Base.json" },
     {
       "properties": {
         "operation_family": {
-          "description": "The family of operation, fixed to 'ColumnString' for this schema.",
-          "type": "string",
           "const": "ColumnString"
         },
         "method": {
-          "description": "The specific `pandas.Index.str` method to be executed on the column names.",
+          "description": "The execution method, which must be 'chain' for this handler.",
+          "const": "chain"
+        },
+        "parameters": {
+          "$ref": "#/$defs/ChainParameters"
+        }
+      },
+      "required": ["operation_family", "method", "parameters"]
+    }
+  ],
+  "$defs": {
+    "ChainParameters": {
+      "type": "object",
+      "properties": {
+        "operations": {
+          "type": "array",
+          "description": "A list of operation groups, each with its own column selection and actions.",
+          "items": { "$ref": "#/$defs/OperationGroup" },
+          "minItems": 1
+        }
+      },
+      "required": ["operations"],
+      "additionalProperties": false
+    },
+    "OperationGroup": {
+      "type": "object",
+      "properties": {
+        "select": {
+          "description": "A Column Selector DSL object to choose which columns to apply operations to.",
+          "$ref": "prototypes/ColumnSelectorSchema.json"
+        },
+        "apply": {
+          "type": "array",
+          "description": "A list of individual string operations to apply sequentially to the selected columns.",
+          "items": { "$ref": "#/$defs/ApplyOperation" },
+          "minItems": 1
+        }
+      },
+      "required": ["select", "apply"],
+      "additionalProperties": false
+    },
+    "ApplyOperation": {
+      "type": "object",
+      "properties": {
+        "op": {
+          "description": "The pandas .str operation to perform.",
           "type": "string",
           "enum": [
             "lower", "upper", "title", "capitalize", "swapcase",
@@ -25,88 +68,97 @@
             "zfill"
           ]
         },
-        "parameters": {
-          "description": "Parameters for the selected method. The structure is conditional based on the 'method' value.",
-          "type": "object"
+        "kwargs": {
+          "description": "Parameters for the operation. The required parameters depend on the 'op'.",
+          "type": "object",
+          "default": {}
         }
       },
-      "required": ["operation_family", "method", "parameters"]
-    }
-  ],
-  "if": { "properties": { "method": { "const": "replace" } } },
-  "then": { "properties": { "parameters": { "$ref": "#/$defs/ReplaceParameters" } } },
-
-  "if": { "properties": { "method": { "const": "pad" } } },
-  "then": { "properties": { "parameters": { "$ref": "#/$defs/PadParameters" } } },
-
-  "if": { "properties": { "method": { "const": "slice" } } },
-  "then": { "properties": { "parameters": { "$ref": "#/$defs/SliceParameters" } } },
-
-  "if": { "properties": { "method": { "const": "zfill" } } },
-  "then": { "properties": { "parameters": { "$ref": "#/$defs/ZfillParameters" } } },
-
-  "if": { "properties": { "method": { "enum": ["strip", "lstrip", "rstrip"] } } },
-  "then": { "properties": { "parameters": { "$ref": "#/$defs/StripParameters" } } },
-
-  "if": { "properties": { "method": { "enum": ["lower", "upper", "title", "capitalize", "swapcase"] } } },
-  "then": { "properties": { "parameters": { "$ref": "#/$defs/NoParameters" } } },
-
-  "$defs": {
+      "required": ["op"],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": { "properties": { "op": { "const": "replace" } } },
+          "then": { "properties": { "kwargs": { "$ref": "#/$defs/ReplaceParameters" } } }
+        },
+        {
+          "if": { "properties": { "op": { "const": "pad" } } },
+          "then": { "properties": { "kwargs": { "$ref": "#/$defs/PadParameters" } } }
+        },
+        {
+          "if": { "properties": { "op": { "const": "slice" } } },
+          "then": { "properties": { "kwargs": { "$ref": "#/$defs/SliceParameters" } } }
+        },
+        {
+          "if": { "properties": { "op": { "const": "zfill" } } },
+          "then": { "properties": { "kwargs": { "$ref": "#/$defs/ZfillParameters" } } }
+        },
+        {
+          "if": { "properties": { "op": { "enum": ["strip", "lstrip", "rstrip"] } } },
+          "then": { "properties": { "kwargs": { "$ref": "#/$defs/StripParameters" } } }
+        },
+        {
+          "if": { "properties": { "op": { "enum": ["lower", "upper", "title", "capitalize", "swapcase"] } } },
+          "then": { "properties": { "kwargs": { "$ref": "#/$defs/NoParameters" } } }
+        }
+      ]
+    },
     "NoParameters": {
       "type": "object",
       "description": "This operation takes no parameters.",
-      "additionalProperties": false
+      "additionalProperties": false,
+      "maxProperties": 0
     },
     "StripParameters": {
-        "type": "object",
-        "properties": {
-            "to_strip": {
-                "type": ["string", "null"],
-                "description": "Set of characters to remove. Defaults to whitespace if null.",
-                "default": null
-            }
-        },
-        "additionalProperties": false
+      "type": "object",
+      "properties": {
+        "to_strip": {
+          "type": ["string", "null"],
+          "description": "Set of characters to remove. Defaults to whitespace if null.",
+          "default": null
+        }
+      },
+      "additionalProperties": false
     },
     "ReplaceParameters": {
-        "type": "object",
-        "properties": {
-            "pat": { "type": "string", "description": "Pattern or substring to match." },
-            "repl": { "type": "string", "description": "Replacement string." },
-            "n": { "type": "integer", "description": "Maximum number of replacements (-1 for all).", "default": -1 },
-            "case": { "type": "boolean", "description": "Case sensitivity.", "default": true },
-            "flags": { "type": "integer", "description": "Regex flags from the `re` module.", "default": 0 },
-            "regex": { "type": "boolean", "description": "Whether `pat` is a regular expression.", "default": true }
-        },
-        "required": ["pat", "repl"],
-        "additionalProperties": false
+      "type": "object",
+      "properties": {
+        "pat": { "type": "string", "description": "Pattern or substring to match." },
+        "repl": { "type": "string", "description": "Replacement string." },
+        "n": { "type": "integer", "description": "Maximum number of replacements (-1 for all).", "default": -1 },
+        "case": { "type": "boolean", "description": "Case sensitivity.", "default": true },
+        "flags": { "type": "integer", "description": "Regex flags from the `re` module.", "default": 0 },
+        "regex": { "type": "boolean", "description": "Whether `pat` is a regular expression.", "default": true }
+      },
+      "required": ["pat", "repl"],
+      "additionalProperties": false
     },
     "SliceParameters": {
-        "type": "object",
-        "properties": {
-            "start": { "type": ["integer", "null"], "default": null },
-            "stop": { "type": ["integer", "null"], "default": null },
-            "step": { "type": ["integer", "null"], "default": null }
-        },
-        "additionalProperties": false
+      "type": "object",
+      "properties": {
+        "start": { "type": ["integer", "null"], "default": null },
+        "stop": { "type": ["integer", "null"], "default": null },
+        "step": { "type": ["integer", "null"], "default": null }
+      },
+      "additionalProperties": false
     },
     "PadParameters": {
-        "type": "object",
-        "properties": {
-            "width": { "type": "integer", "description": "Minimum resulting width." },
-            "side": { "type": "string", "enum": ["left", "right", "both"], "default": "left" },
-            "fillchar": { "type": "string", "description": "Character to use for padding.", "default": " " }
-        },
-        "required": ["width"],
-        "additionalProperties": false
+      "type": "object",
+      "properties": {
+        "width": { "type": "integer", "description": "Minimum resulting width." },
+        "side": { "type": "string", "enum": ["left", "right", "both"], "default": "left" },
+        "fillchar": { "type": "string", "description": "Character to use for padding.", "default": " " }
+      },
+      "required": ["width"],
+      "additionalProperties": false
     },
     "ZfillParameters": {
-        "type": "object",
-        "properties": {
-            "width": { "type": "integer", "description": "Minimum width for the resulting string." }
-        },
-        "required": ["width"],
-        "additionalProperties": false
+      "type": "object",
+      "properties": {
+        "width": { "type": "integer", "description": "Minimum width for the resulting string." }
+      },
+      "required": ["width"],
+      "additionalProperties": false
     }
   }
 }

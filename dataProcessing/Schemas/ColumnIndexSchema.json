@@ -1,176 +1,101 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "ColumnIndex Pipeline Step Schema",
-  "description": "Schema for a pipeline step that manipulates DataFrame indices and columns using ColumnIndexHandler.",
+  "$id": "https://example.com/schemas/step.columnindex.json",
+  "title": "Column Index Operation Step",
+  "description": "A step that manipulates DataFrame indices and columns (e.g., set_index, reset_index). This schema is compliant with the Base schema.",
   "type": "object",
-  "required": [
-    "name",
-    "handler",
-    "method",
-    "params"
-  ],
-  "properties": {
-    "name": {
-      "type": "string",
-      "description": "A human-readable name for this pipeline step."
-    },
-    "handler": {
-      "type": "string",
-      "description": "The registered name of the handler for this operation.",
-      "enum": ["column_index"]
-    },
-    "method": {
-      "type": "string",
-      "description": "The specific pandas method to execute via the ColumnIndexHandler.",
-      "enum": ["set_index", "reset_index", "rename_axis", "transpose", "add_prefix", "add_suffix"]
-    },
-    "params": {
-      "type": "object",
-      "description": "Parameters to pass to the specified pandas method.",
-      "oneOf": [
-        {
-          "if": { "properties": { "method": { "const": "set_index" } } },
-          "then": {
-            "type": "object",
-            "required": ["keys"],
-            "properties": {
-              "keys": {
-                "oneOf": [
-                  { "type": "string" },
-                  { "type": "array", "items": { "type": "string" } }
-                ],
-                "description": "Column label or list of column labels to set as new index."
-              },
-              "drop": {
-                "type": "boolean",
-                "default": true,
-                "description": "Delete columns to be used as the new index."
-              },
-              "append": {
-                "type": "boolean",
-                "default": false,
-                "description": "Append columns to existing index."
-              },
-              "inplace": {
-                "type": "boolean",
-                "default": false,
-                "description": "Modify the DataFrame rather than creating a new one."
-              },
-              "verify_integrity": {
-                "type": "boolean",
-                "default": false,
-                "description": "Check the new index for duplicates. If any exist, will raise ValueError."
+  "allOf": [
+    { "$ref": "Base.json" },
+    {
+      "properties": {
+        "operation_family": {
+          "const": "ColumnIndex"
+        },
+        "method": {
+          "description": "The specific pandas method to execute via the ColumnIndexHandler.",
+          "enum": ["set_index", "reset_index", "rename_axis", "transpose"]
+        },
+        "parameters": {
+          "type": "object",
+          "description": "Parameters to pass to the specified pandas method.",
+          "oneOf": [
+            {
+              "if": { "properties": { "method": { "const": "set_index" } } },
+              "then": {
+                "type": "object",
+                "required": ["keys"],
+                "properties": {
+                  "keys": {
+                    "oneOf": [
+                      { "type": "string" },
+                      { "type": "array", "items": { "type": "string" } }
+                    ],
+                    "description": "Column label or list of column labels to set as new index."
+                  },
+                  "drop": { "type": "boolean", "default": true },
+                  "append": { "type": "boolean", "default": false },
+                  "inplace": { "type": "boolean", "default": false },
+                  "verify_integrity": { "type": "boolean", "default": false }
+                },
+                "additionalProperties": false
               }
             },
-            "additionalProperties": false
-          }
-        },
-        {
-          "if": { "properties": { "method": { "const": "reset_index" } } },
-          "then": {
-            "type": "object",
-            "properties": {
-              "level": {
-                "oneOf": [
-                  { "type": "integer" },
-                  { "type": "string" },
-                  { "type": "array", "items": { "oneOf": [{ "type": "integer" }, { "type": "string" }] } }
-                ],
-                "description": "Only remove the specified levels from the index."
-              },
-              "drop": {
-                "type": "boolean",
-                "default": false,
-                "description": "Do not insert index as a column in the new DataFrame."
-              },
-              "inplace": {
-                "type": "boolean",
-                "default": false,
-                "description": "Modify the DataFrame rather than creating a new one."
-              },
-              "col_level": {
-                "oneOf": [
-                  { "type": "integer" },
-                  { "type": "string" }
-                ],
-                "description": "If the columns have multiple levels, determines which level the labels are inserted into."
-              },
-              "col_fill": {
-                "oneOf": [
-                  { "type": "object" },
-                  { "type": "string" }
-                ],
-                "description": "Determines how new columns resulting from a reset_index are named if the columns have levels."
+            {
+              "if": { "properties": { "method": { "const": "reset_index" } } },
+              "then": {
+                "type": "object",
+                "properties": {
+                  "level": {
+                    "oneOf": [
+                      { "type": "integer" },
+                      { "type": "string" },
+                      { "type": "array", "items": { "oneOf": [{ "type": "integer" }, { "type": "string" }] } }
+                    ],
+                    "description": "Only remove the specified levels from the index."
+                  },
+                  "drop": { "type": "boolean", "default": false },
+                  "inplace": { "type": "boolean", "default": false },
+                  "col_level": { "oneOf": [{ "type": "integer" }, { "type": "string" }] },
+                  "col_fill": { "oneOf": [{ "type": "object" }, { "type": "string" }] }
+                },
+                "additionalProperties": false
               }
             },
-            "additionalProperties": false
-          }
-        },
-        {
-          "if": { "properties": { "method": { "const": "rename_axis" } } },
-          "then": {
-            "type": "object",
-            "required": ["mapper", "axis"],
-            "properties": {
-              "mapper": {
-                "oneOf": [
-                  { "type": "string" },
-                  { "type": "object", "patternProperties": { ".*": { "type": "string" } } }
-                ],
-                "description": "Value to set the axis name or a dict-like mapper for axis levels."
-              },
-              "axis": {
-                "type": "string",
-                "enum": ["index", "columns", 0, 1],
-                "description": "The axis to rename: index (0) or columns (1)."
-              },
-              "inplace": {
-                "type": "boolean",
-                "default": false,
-                "description": "Modify the DataFrame rather than creating a new one."
+            {
+              "if": { "properties": { "method": { "const": "rename_axis" } } },
+              "then": {
+                "type": "object",
+                "required": ["mapper", "axis"],
+                "properties": {
+                  "mapper": {
+                    "oneOf": [
+                      { "type": "string" },
+                      { "type": "object", "patternProperties": { ".*": { "type": "string" } } }
+                    ],
+                    "description": "Value to set the axis name or a dict-like mapper."
+                  },
+                  "axis": {
+                    "type": "string",
+                    "enum": ["index", "columns", 0, 1],
+                    "description": "The axis to rename."
+                  },
+                  "inplace": { "type": "boolean", "default": false }
+                },
+                "additionalProperties": false
               }
             },
-            "additionalProperties": false
-          }
-        },
-        {
-          "if": { "properties": { "method": { "const": "transpose" } } },
-          "then": {
-            "type": "object",
-            "properties": {},
-            "description": "The transpose method takes no parameters."
-          }
-        },
-        {
-          "if": { "properties": { "method": { "const": "add_prefix" } } },
-          "then": {
-            "type": "object",
-            "required": ["prefix"],
-            "properties": {
-              "prefix": {
-                "type": "string",
-                "description": "The string to add to the beginning of each column label."
+            {
+              "if": { "properties": { "method": { "const": "transpose" } } },
+              "then": {
+                "type": "object",
+                "properties": {},
+                "description": "The transpose method takes no parameters."
               }
-            },
-            "additionalProperties": false
-          }
-        },
-        {
-          "if": { "properties": { "method": { "const": "add_suffix" } } },
-          "then": {
-            "type": "object",
-            "required": ["suffix"],
-            "properties": {
-              "suffix": {
-                "type": "string",
-                "description": "The string to add to the end of each column label."
-              }
-            },
-            "additionalProperties": false
-          }
+            }
+          ]
         }
-      ]
+      },
+      "required": ["operation_family", "method", "parameters"]
     }
-  },
-  "additionalProperties": false
+  ]
 }
